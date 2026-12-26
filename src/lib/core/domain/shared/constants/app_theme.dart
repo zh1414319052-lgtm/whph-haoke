@@ -9,19 +9,19 @@ extension UiDensityExtension on UiDensity {
 }
 
 class AppTheme {
-  // Colors
-  static const Color primaryColor = Color(0xFFF4D03E);
+  // Colors — Editorial Warm Paper (Style C) default terracotta ink & stationery chart palette
+  static const Color primaryColor = Color(0xFFC85A32);
 
-  static const Color chartColor1 = Color(0xFF2E7D32);
-  static const Color chartColor2 = Color(0xFF1565C0);
-  static const Color chartColor3 = Color(0xFFFF8F00);
-  static const Color chartColor4 = Color(0xFFC62828);
-  static const Color chartColor5 = Color(0xFF6A1B9A);
-  static const Color chartColor6 = Color(0xFF00838F);
-  static const Color chartColor7 = Color(0xFF4E342E);
-  static const Color chartColor8 = Color(0xFF37474F);
-  static const Color chartColor9 = Color(0xFF558B2F);
-  static const Color chartColor10 = Color(0xFF9E9D24);
+  static const Color chartColor1 = Color(0xFFC85A32);
+  static const Color chartColor2 = Color(0xFF2F6F4E);
+  static const Color chartColor3 = Color(0xFFD4A359);
+  static const Color chartColor4 = Color(0xFF7C7062);
+  static const Color chartColor5 = Color(0xFF8F4A6A);
+  static const Color chartColor6 = Color(0xFF3B7A8C);
+  static const Color chartColor7 = Color(0xFF9A6B3F);
+  static const Color chartColor8 = Color(0xFF5D6B5E);
+  static const Color chartColor9 = Color(0xFFB3743D);
+  static const Color chartColor10 = Color(0xFF546072);
 
   // UI Density Settings
   static const UiDensity defaultUiDensity = UiDensity.system;

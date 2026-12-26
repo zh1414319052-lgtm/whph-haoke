@@ -12,6 +12,7 @@ import 'dart:io' show Platform;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:whph/core/application/shared/services/abstraction/i_setup_service.dart';
 import 'package:whph/presentation/ui/shared/services/tour_navigation_service.dart';
+import 'package:whph/presentation/ui/shared/services/haoke_update_service.dart';
 import 'package:whph/presentation/ui/shared/constants/shared_translation_keys.dart';
 
 class AppAbout extends StatelessWidget {
@@ -27,9 +28,11 @@ class AppAbout extends StatelessWidget {
     final isChinese = currentLang.toLowerCase().startsWith('zh');
     final displayName = AppInfo.displayNameForLanguage(currentLang);
     final communityNote = isChinese
-        ? '基于 Work Hard Play Hard (WHPH) 开源项目 · 社区体验优化版（GPL-3.0）'
-        : 'Community-enhanced build based on Work Hard Play Hard (WHPH) (GPL-3.0)';
+        ? '基于 Work Hard Play Hard (WHPH)（原作者 Ahmet Çetinkaya，GPL-3.0-or-later）二次优化，非上游官方版'
+        : 'Modified community build based on Work Hard Play Hard (WHPH) by Ahmet Çetinkaya (GPL-3.0-or-later)';
     final haokeToolsTitle = isChinese ? '浩科工具站' : 'Haoke Tools';
+    final haokeSourceTitle = isChinese ? '本版修改源码 (GPL-3.0)' : 'Modified Source (GPL-3.0)';
+    final haokeCheckUpdateTitle = isChinese ? '检查浩科版更新' : 'Check for Haoke Updates';
     final launchErrorText = isChinese ? '无法打开外部浏览器，请稍后重试' : 'Could not open external browser';
 
     return Column(
@@ -91,6 +94,29 @@ class AppAbout extends StatelessWidget {
                 title: haokeToolsTitle,
                 onTap: () => _launchUrl(
                   AppInfo.haokeToolsUrl,
+                  context: context,
+                  errorMessage: launchErrorText,
+                ),
+                isActive: true,
+              ),
+              if (Platform.isAndroid) ...[
+                const SizedBox(height: AppTheme.sizeSmall),
+                SettingsMenuTile(
+                  icon: Icons.system_update_alt_rounded,
+                  title: haokeCheckUpdateTitle,
+                  onTap: () => HaokeUpdateService.instance.checkManual(
+                    context,
+                    isChinese: isChinese,
+                  ),
+                  isActive: true,
+                ),
+              ],
+              const SizedBox(height: AppTheme.sizeSmall),
+              SettingsMenuTile(
+                icon: Icons.source_outlined,
+                title: haokeSourceTitle,
+                onTap: () => _launchUrl(
+                  AppInfo.haokeSourceCodeUrl,
                   context: context,
                   errorMessage: launchErrorText,
                 ),

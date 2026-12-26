@@ -88,4 +88,7 @@ class SettingKeys {
 
   // Changelog Settings
   static const String lastShownChangelogVersion = 'LAST_SHOWN_CHANGELOG_VERSION';
+
+  // Haoke Signed Client Updates State (v2)
+  static const String haokeUpdateState = 'HAOKE_CLIENT_UPDATE_STATE_V2';
 }

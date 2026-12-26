@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>努力工作尽情玩效率管家 · 温暖手账纸感（Style C）交互动效原型</title>
+<style>
+  :root {
+    --paper-bg: #F6F2EA;
+    --paper-card: #FFFDF8;
+    --paper-head: #FAF6ED;
+    --paper-track: #EFE9DA;
+    --paper-border: #E5DEC9;
+    --paper-dash: #E9E2D2;
+    --ink-primary: #1F1D1A;
+    --ink-secondary: #7C7062;
+    --terra: #C85A32;
+    --terra-soft: #FDEEE8;
+    --terra-border: #F0C4B4;
+    --pine: #2F6F4E;
+    --pine-soft: #E8F3EC;
+    --ochre: #D4A359;
+    --ease-standard: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1.0);
+    --dur-fast: 160ms;
+    --dur-med: 240ms;
+    --dur-sheet: 280ms;
+  }
+  .reduced-motion * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; background: #26221E; color: var(--ink-primary);
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; gap: 12px;
+  }
+  .toolbar {
+    display: flex; gap: 10px; align-items: center; color: #EFE9DA; font-size: 13px;
+  }
+  .toolbar button {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid #595047;
+    background: #352F29; color: #FFFDF8; cursor: pointer; font-size: 12px;
+  }
+  .toolbar button.active { background: var(--terra); border-color: var(--terra); }
+  .phone {
+    width: 360px; height: 792px; border-radius: 30px; overflow: hidden;
+    background: var(--paper-bg); position: relative;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column;
+  }
+  .editorial-head {
+    padding: 24px 18px 10px; border-bottom: 1px solid var(--paper-border);
+    display: flex; align-items: flex-end; justify-content: space-between;
+  }
+  .kicker { font-size: 11px; color: var(--ink-secondary); font-weight: 600; }
+  .title { font-size: 22px; font-weight: 800; line-height: 1.15; margin-top: 2px; }
+  .btns { display: flex; gap: 7px; }
+  .ibtn {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--paper-card); border: 1px solid var(--paper-border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast);
+  }
+  .ibtn:active { transform: scale(0.92); }
+  .ibtn.terra { background: var(--terra); border-color: var(--terra); color: #FFFDF8; }
+  .stage {
+    flex: 1; padding: 10px 16px 76px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: opacity var(--dur-med) var(--ease-standard), transform var(--dur-med) var(--ease-standard);
+  }
+  .stage.fade-out { opacity: 0; transform: translateY(6px); }
+  .notice {
+    padding: 8px 11px; border-radius: 10px;
+    background: var(--terra-soft); border: 1px solid var(--terra-border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: #8F3315; font-weight: 600;
+    max-height: 60px; overflow: hidden;
+    transition: max-height var(--dur-med) var(--ease-standard), opacity var(--dur-med), margin var(--dur-med), padding var(--dur-med);
+  }
+  .notice.collapsed { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
+  .notice button {
+    border: none; background: none; color: var(--terra); font-weight: 800;
+    cursor: pointer; text-decoration: underline; font-size: 12px;
+  }
+  .card {
+    background: var(--paper-card); border: 1px solid var(--paper-border);
+    border-radius: 14px; overflow: hidden;
+  }
+  .card-h {
+    padding: 8px 12px; background: var(--paper-head); border-bottom: 1px solid #ECE5D5;
+    display: flex; justify-content: space-between; font-size: 12px; font-weight: 800;
+  }
+  .h-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .h-cell {
+    padding: 10px 8px; cursor: pointer; user-select: none;
+    transition: background var(--dur-fast);
+  }
+  .h-cell + .h-cell { border-left: 1px solid #EFE9DA; }
+  .h-cell:active { background: var(--paper-head); }
+  .h-pill {
+    display: inline-block; padding: 2px 6px; border-radius: 5px;
+    font-size: 10px; font-weight: 700; background: var(--pine-soft); color: var(--pine);
+    transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast), color var(--dur-fast);
+  }
+  .h-pill.pop { transform: scale(1.14); }
+  .h-pill.warm { background: var(--terra-soft); color: var(--terra); }
+  .h-pill.done { background: var(--pine); color: #FFFDF8; }
+  .row {
+    padding: 9px 12px; display: flex; gap: 10px; align-items: flex-start;
+    cursor: pointer; user-select: none;
+    transition: background var(--dur-fast);
+  }
+  .row + .row { border-top: 1px dashed var(--paper-dash); }
+  .chk {
+    width: 18px; height: 18px; border-radius: 5px; border: 1.8px solid #B5A895;
+    margin-top: 2px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast), border-color var(--dur-fast);
+  }
+  .row.done .chk { background: var(--pine); border-color: var(--pine); color: #FFFDF8; transform: scale(1.06); }
+  .row.done .t-txt { text-decoration: line-through; color: var(--ink-secondary); }
+  .t-txt { font-size: 12.8px; font-weight: 600; line-height: 1.35; transition: color var(--dur-fast); }
+  .fab {
+    position: absolute; right: 16px; bottom: 76px; height: 44px; padding: 0 16px;
+    border-radius: 14px; background: var(--terra); color: #FFFDF8; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(200,90,50,0.3);
+    transition: transform var(--dur-fast) var(--ease-spring);
+  }
+  .fab:active { transform: scale(0.94); }
+  .nav {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 64px;
+    background: var(--paper-card); border-top: 1px solid var(--paper-border);
+    display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: 8px;
+  }
+  .nav button {
+    border: none; background: none; color: var(--ink-secondary);
+    font-size: 10.5px; font-weight: 600; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    transition: color var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
+  }
+  .nav button.active { color: var(--terra); font-weight: 800; }
+  .nav button:active { transform: scale(0.92); }
+  .scrim {
+    position: absolute; inset: 0; background: rgba(31, 29, 26, 0.36);
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--dur-sheet) var(--ease-standard);
+  }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: var(--paper-card); border-top: 1.5px solid var(--paper-border);
+    border-radius: 22px 22px 0 0; padding: 12px 18px 26px;
+    transform: translateY(105%);
+    transition: transform var(--dur-sheet) var(--ease-spring);
+  }
+  .sheet.open { transform: translateY(0); }
+  .toast {
+    position: absolute; left: 16px; right: 16px; bottom: 76px;
+    background: #1F1D1A; color: #FFFDF8; padding: 10px 14px; border-radius: 12px;
+    font-size: 12px; display: flex; justify-content: space-between; align-items: center;
+    opacity: 0; transform: translateY(16px); pointer-events: none;
+    transition: opacity var(--dur-med), transform var(--dur-med) var(--ease-spring);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>风格 C · 温暖手账纸感 交互动效原型</span>
+    <button id="btnReduce">减少动态效果: 关</button>
+    <button id="btnReset">重置状态</button>
+  </div>
+  <div class="phone" id="phone">
+    <div class="editorial-head">
+      <div><div class="kicker">2026 · 12月26日 · 星期六</div><div class="title" id="pageTitle">今日手账</div></div>
+      <div class="btns">
+        <button class="ibtn" id="btnSound" title="白噪音">🎧</button>
+        <button class="ibtn terra" id="btnQuick" title="快速新建">＋</button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="notice" id="overdueNotice">
+        <span>2 项逾期未完成任务待处理</span>
+        <button id="btnPostpone">全部顺延</button>
+      </div>
+      <div class="card">
+        <div class="card-h"><span>日常习惯（点击打卡）</span><span id="habitSummary" style="color:var(--ink-secondary)">已完成 2 / 5</span></div>
+        <div class="h-grid">
+          <div class="h-cell" id="hWater"><span class="h-pill warm" id="waterPill">5/8</span><div style="font-size:11.5px;font-weight:700;margin-top:5px">每日饮水 8 杯</div></div>
+          <div class="h-cell" id="hListen"><span class="h-pill" id="listenPill">待打卡</span><div style="font-size:11.5px;font-weight:700;margin-top:5px">英语听力 20分</div></div>
+          <div class="h-cell"><span class="h-pill">保持中</span><div style="font-size:11.5px;font-weight:700;margin-top:5px">睡前远离手机</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><span>今日待办清单（点击完成）</span><span style="color:var(--ink-secondary)">4 项</span></div>
+        <div class="row" data-task="1"><div class="chk"></div><div class="t-txt">完成年度产品规划与 Q1 里程碑拆解文档</div></div>
+        <div class="row" data-task="2"><div class="chk"></div><div class="t-txt">核对客户交付方案并整理会议纪要发送邮件</div></div>
+        <div class="row" data-task="3"><div class="chk"></div><div class="t-txt">采购周末露营食材与检查保温箱电源</div></div>
+        <div class="row" data-task="4"><div class="chk"></div><div class="t-txt">整理个人知识库 Markdown 笔记标签体系</div></div>
+      </div>
+    </div>
+    <button class="fab" id="fabAdd">＋ 记一笔</button>
+    <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" style="background:none;border:none;color:#E5BC73;font-weight:700;cursor:pointer">撤销</button></div>
+    <div class="nav" id="nav">
+      <button class="active" data-tab="今日手账">📅<span>今日</span></button>
+      <button data-tab="任务清单">☑️<span>任务</span></button>
+      <button data-tab="日常习惯">🔁<span>习惯</span></button>
+      <button data-tab="快捷笔记">📝<span>笔记</span></button>
+      <button data-tab="更多设置">⋯<span>更多</span></button>
+    </div>
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet">
+      <div style="width:36px;height:4px;border-radius:2px;background:#D9CEB8;margin:0 auto 12px"></div>
+      <div style="font-size:14px;font-weight:800;margin-bottom:10px" id="sheetTitle">专注环境白噪音（本地离线）</div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px">
+        <span style="padding:6px 11px;border-radius:9px;background:var(--terra);color:#FFFDF8;font-size:12px;font-weight:700">细雨声</span>
+        <span style="padding:6px 11px;border-radius:9px;background:var(--paper-head);border:1px solid var(--paper-border);font-size:12px">暖炉柴火</span>
+        <span style="padding:6px 11px;border-radius:9px;background:var(--paper-head);border:1px solid var(--paper-border);font-size:12px">静谧咖啡馆</span>
+        <span style="padding:6px 11px;border-radius:9px;background:var(--paper-head);border:1px solid var(--paper-border);font-size:12px">深棕白噪</span>
+      </div>
+      <button id="btnCloseSheet" style="width:100%;padding:10px;border-radius:10px;border:none;background:var(--pine);color:#FFFDF8;font-weight:700;cursor:pointer">完成</button>
+    </div>
+  </div>
+<script>
+  let water = 5, listenDone = false, reduced = false;
+  const waterPill = document.getElementById('waterPill');
+  const listenPill = document.getElementById('listenPill');
+  const notice = document.getElementById('overdueNotice');
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toastMsg');
+  const scrim = document.getElementById('scrim');
+  const sheet = document.getElementById('sheet');
+  const stage = document.getElementById('stage');
+
+  function showToast(msg) {
+    toastMsg.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(window._t);
+    window._t = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+  document.getElementById('hWater').onclick = () => {
+    water = water >= 8 ? 5 : water + 1;
+    waterPill.textContent = water + '/8';
+    waterPill.className = water >= 8 ? 'h-pill done pop' : 'h-pill warm pop';
+    setTimeout(() => waterPill.classList.remove('pop'), 180);
+  };
+  document.getElementById('hListen').onclick = () => {
+    listenDone = !listenDone;
+    listenPill.textContent = listenDone ? '已完成 ✓' : '待打卡';
+    listenPill.className = listenDone ? 'h-pill done pop' : 'h-pill pop';
+    setTimeout(() => listenPill.classList.remove('pop'), 180);
+  };
+  document.querySelectorAll('.row[data-task]').forEach(row => {
+    row.onclick = () => {
+      row.classList.toggle('done');
+      row.querySelector('.chk').textContent = row.classList.contains('done') ? '✓' : '';
+    };
+  });
+  document.getElementById('btnPostpone').onclick = () => {
+    notice.classList.add('collapsed');
+    showToast('已将 2 项逾期任务顺延至今天');
+  };
+  document.getElementById('toastUndo').onclick = () => {
+    notice.classList.remove('collapsed');
+    toast.classList.remove('show');
+  };
+  function openSheet(title) {
+    document.getElementById('sheetTitle').textContent = title;
+    scrim.classList.add('open'); sheet.classList.add('open');
+  }
+  function closeSheet() { scrim.classList.remove('open'); sheet.classList.remove('open'); }
+  document.getElementById('btnSound').onclick = () => openSheet('专注环境白噪音（本地离线）');
+  document.getElementById('btnQuick').onclick = () => openSheet('快速新建今日任务');
+  document.getElementById('fabAdd').onclick = () => openSheet('快速新建今日任务');
+  scrim.onclick = closeSheet;
+  document.getElementById('btnCloseSheet').onclick = closeSheet;
+  document.querySelectorAll('#nav button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      stage.classList.add('fade-out');
+      setTimeout(() => {
+        document.getElementById('pageTitle').textContent = btn.dataset.tab;
+        stage.classList.remove('fade-out');
+      }, reduced ? 1 : 120);
+    };
+  });
+  document.getElementById('btnReduce').onclick = (e) => {
+    reduced = !reduced;
+    document.body.classList.toggle('reduced-motion', reduced);
+    e.target.textContent = '减少动态效果: ' + (reduced ? '开' : '关');
+    e.target.classList.toggle('active', reduced);
+  };
+  document.getElementById('btnReset').onclick = () => location.reload();
+</script>
+</body>
+</html>

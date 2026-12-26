@@ -475,23 +475,77 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
       _confettiShownToday = false;
     }
 
+    final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+    final nowLocal = DateTime.now();
+    const zhWeekdays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+    const enWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final dateKicker = isZh
+        ? '${nowLocal.year} · ${nowLocal.month}月${nowLocal.day}日 · ${zhWeekdays[nowLocal.weekday - 1]}'
+        : '${enWeekdays[nowLocal.weekday - 1]} · ${nowLocal.year}-${nowLocal.month.toString().padLeft(2, '0')}-${nowLocal.day.toString().padLeft(2, '0')}';
+
     return ResponsiveScaffoldLayout(
-      title: _translationService.translate(CalendarTranslationKeys.todayTitle),
-      appBarActions: [
-        IconButton(
-          icon: const Icon(Icons.insights_outlined),
-          onPressed: () => ProductivityReviewDialog.show(context),
-          color: _themeService.primaryColor,
-          tooltip: AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context))
-              ? '今日/本周复盘'
-              : 'Productivity Review',
+      showLogo: false,
+      appBarTitle: Padding(
+        padding: const EdgeInsets.only(left: AppTheme.sizeMedium),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              dateKicker,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: _themeService.secondaryTextColor,
+                    letterSpacing: 0.4,
+                  ),
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              isZh ? '今日手账' : _translationService.translate(CalendarTranslationKeys.todayTitle),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    height: 1.12,
+                  ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
-        IconButton(
-          key: _marathonButtonKey,
-          icon: const Icon(Icons.timer),
-          onPressed: () => _openMarathonPage(context),
-          color: _themeService.primaryColor,
-          tooltip: _translationService.translate(TaskTranslationKeys.marathon),
+      ),
+      appBarActions: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: _themeService.surface1,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _themeService.dividerColor, width: 1),
+            ),
+            child: IconButton(
+              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.insights_outlined, size: 19),
+              onPressed: () => ProductivityReviewDialog.show(context),
+              color: _themeService.textColor,
+              tooltip: isZh ? '今日/本周复盘' : 'Productivity Review',
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: _themeService.primaryColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: IconButton(
+              key: _marathonButtonKey,
+              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.timer_outlined, size: 19),
+              onPressed: () => _openMarathonPage(context),
+              color: _themeService.lightTextColor,
+              tooltip: _translationService.translate(TaskTranslationKeys.marathon),
+            ),
+          ),
         ),
         KebabMenu(
           helpTitleKey: CalendarTranslationKeys.todayHelpTitle,

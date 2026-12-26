@@ -343,29 +343,35 @@ class _ResponsiveScaffoldLayoutState extends State<ResponsiveScaffoldLayout> {
       onTap: _showMoreBottomSheet,
     );
 
-    return BottomNavigationBar(
-      currentIndex: _getCurrentBottomNavIndex(mainNavItems),
-      onTap: (index) {
-        if (needsMoreButton && index == mainNavItems.length) {
-          _showMoreBottomSheet(context);
-        } else {
-          setState(() {});
-          _onClickNavItem(mainNavItems[index]);
-        }
-      },
-      items: [
-        ...mainNavItems.map(
-          (navItem) => BottomNavigationBarItem(
-            icon: Icon(navItem.icon),
-            label: translationService.translate(navItem.titleKey),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: _themeService.surface1,
+        border: Border(top: BorderSide(color: _themeService.dividerColor, width: 1.0)),
+      ),
+      child: BottomNavigationBar(
+        currentIndex: _getCurrentBottomNavIndex(mainNavItems),
+        onTap: (index) {
+          if (needsMoreButton && index == mainNavItems.length) {
+            _showMoreBottomSheet(context);
+          } else {
+            setState(() {});
+            _onClickNavItem(mainNavItems[index]);
+          }
+        },
+        items: [
+          ...mainNavItems.map(
+            (navItem) => BottomNavigationBarItem(
+              icon: Icon(navItem.icon),
+              label: translationService.translate(navItem.titleKey),
+            ),
           ),
-        ),
-        if (needsMoreButton)
-          BottomNavigationBarItem(
-            icon: Icon(moreNavItem.icon),
-            label: translationService.translate(moreNavItem.titleKey),
-          ),
-      ],
+          if (needsMoreButton)
+            BottomNavigationBarItem(
+              icon: Icon(moreNavItem.icon),
+              label: translationService.translate(moreNavItem.titleKey),
+            ),
+        ],
+      ),
     );
   }
 

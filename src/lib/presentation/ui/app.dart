@@ -22,6 +22,7 @@ import 'package:whph/presentation/ui/shared/widgets/startup_error_screen.dart';
 import 'package:whph/presentation/ui/shared/services/startup_error_reporter_service.dart';
 import 'package:whph/presentation/ui/shared/utils/context_manager.dart';
 import 'package:whph/presentation/ui/shared/services/mcp_runtime_service.dart';
+import 'package:whph/presentation/ui/shared/services/haoke_update_service.dart';
 
 class App extends StatefulWidget {
   const App({
@@ -75,10 +76,23 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    HaokeUpdateService.instance.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _lifecycleService.dispose();
     ContextManager.clearContext();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (!mounted) return;
+    if (state == AppLifecycleState.resumed) {
+      HaokeUpdateService.instance.setLifecycle(foreground: true, canPrompt: true);
+      unawaited(HaokeUpdateService.instance.triggerAutomaticCheck(widget.navigatorKey));
+    } else {
+      HaokeUpdateService.instance.setLifecycle(foreground: false, canPrompt: false);
+    }
   }
 
   @override
@@ -131,6 +145,12 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       try {
         await AutoBackupService().runIfDue();
       } catch (_) {}
+    }));
+    // Trigger quiet foreground Haoke signed update check once UI is settled
+    unawaited(Future<void>.delayed(const Duration(seconds: 2), () async {
+      if (!mounted) return;
+      HaokeUpdateService.instance.setLifecycle(foreground: true, canPrompt: true);
+      await HaokeUpdateService.instance.triggerAutomaticCheck(widget.navigatorKey);
     }));
   }
 

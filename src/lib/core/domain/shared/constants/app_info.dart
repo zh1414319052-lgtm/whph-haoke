@@ -12,12 +12,14 @@ class AppInfo {
   static const String name = "Work Hard Play Hard";
   static const String shortName = "WHPH";
   static const String zhName = "努力工作尽情玩效率管家";
-  static const String version = "0.24.4-haoke.2";
-  static const String buildNumber = "91";
+  static const String version = "0.24.4-haoke.3";
+  static const String buildNumber = "92";
   static const String upstreamVersion = "0.24.4";
   static const String upstreamBuildNumber = "89";
   static const String websiteUrl = "https://whph.ahmetcetinkaya.me/";
   static const String sourceCodeUrl = "https://github.com/ahmet-cetinkaya/whph";
+  static const String haokeSourceCodeUrl = "https://github.com/zh1414319052-lgtm/whph-haoke";
+  static const String haokeSoftwareDetailUrl = "https://www.haoke.org/software/85c992edba86fc20";
   static const String changelogUrl = "$sourceCodeUrl/blob/main/CHANGELOG.md";
   static const String logoPath = AppAssets.logo;
   static const String supportUrl = "https://ahmetcetinkaya.me/donate";

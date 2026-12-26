@@ -30,6 +30,7 @@ class MainActivity : FlutterActivity() {
       "share" to me.ahmetcetinkaya.whph.handlers.ShareIntentHandler(context),
       "boot" to me.ahmetcetinkaya.whph.handlers.BootCompletedHandler(context),
       "usage" to me.ahmetcetinkaya.whph.handlers.AppUsageStatsMethodHandler(context),
+      "haokeUpdates" to me.ahmetcetinkaya.whph.handlers.HaokeClientUpdateHandler(context),
     )
   }
 
@@ -113,6 +114,7 @@ class MainActivity : FlutterActivity() {
     me.ahmetcetinkaya.whph.receivers.HabitCompletionReceiver.setFlutterEngine(null)
     // Stop pending collection checks to prevent Handler leaks
     pendingCollectionHandler.removeCallbacksAndMessages(null)
+    (handlers["haokeUpdates"] as? me.ahmetcetinkaya.whph.handlers.HaokeClientUpdateHandler)?.cancelActiveCheck()
     try {
       (getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(
         PENDING_NOTIFICATION_ID
@@ -476,6 +478,25 @@ class MainActivity : FlutterActivity() {
         else -> {
           result.notImplemented()
         }
+      }
+    }
+
+    // Haoke Signed Client Updates (v2)
+    MethodChannel(m, Constants.Channels.HAOKE_UPDATES).setMethodCallHandler { call, result ->
+      val h =
+        handlers["haokeUpdates"] as? me.ahmetcetinkaya.whph.handlers.HaokeClientUpdateHandler
+          ?: run {
+            result.error("INTERNAL_ERROR", "HaokeClientUpdateHandler not found", null)
+            return@setMethodCallHandler
+          }
+      when (call.method) {
+        "checkForUpdates" -> h.checkForUpdates(result)
+        "cancelCheck" -> {
+          h.cancelActiveCheck()
+          result.success(true)
+        }
+        "getInstalledIdentity" -> result.success(h.getInstalledIdentity())
+        else -> result.notImplemented()
       }
     }
   }

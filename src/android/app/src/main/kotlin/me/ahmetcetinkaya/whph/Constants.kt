@@ -17,6 +17,7 @@ object Constants {
     const val WORK_MANAGER = "$PACKAGE_NAME/work_manager"
     const val SYNC = "$PACKAGE_NAME/sync"
     const val SHARE = "$PACKAGE_NAME/share"
+    const val HAOKE_UPDATES = "$PACKAGE_NAME/haoke_updates"
   }
 
   // WorkManager

@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <!-- App Colors - Dark Theme -->
-    <color name="ic_launcher_background">@color/surface1</color>
+    <!-- Keep Warm Rice Paper adaptive icon background consistent in Dark Mode -->
+    <color name="ic_launcher_background">#FFF6F2EA</color>
 
-    <!-- Widget Colors - Dark Theme -->
+    <!-- Widget Colors — Warm Espresso Dark Theme -->
     <color name="widget_background">@color/widget_background_dark</color>
     <color name="widget_border">@color/widget_border_dark</color>
     <color name="widget_text_primary">@color/widget_text_primary_dark</color>
-    <color
-    name="widget_text_secondary"
-  >@color/widget_text_secondary_dark</color>
-    <color name="widget_checkbox_unchecked">#606060</color>
-    <color name="widget_checkbox_checked">#C4A000</color>
-    <color name="widget_icon_inner">#FFFFFF</color>
+    <color name="widget_text_secondary">@color/widget_text_secondary_dark</color>
+    <color name="widget_checkbox_unchecked">#7C7062</color>
+    <color name="widget_checkbox_checked">#52A67A</color>
+    <color name="widget_checkbox_partial">#E07850</color>
+    <color name="widget_icon_inner">#FFFDF8</color>
+
+    <!-- Cold-start splash screen background (Dark Mode) -->
+    <color name="splash_background">#171412</color>
 </resources>

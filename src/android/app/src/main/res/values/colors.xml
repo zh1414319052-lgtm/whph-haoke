@@ -1,40 +1,43 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <!-- App Colors -->
-    <color name="ic_launcher_background">#FF000000</color>
+    <!-- App Icon Background — Editorial Warm Paper Rice Ivory (Style C) -->
+    <color name="ic_launcher_background">#FFF6F2EA</color>
 
-    <!-- App Theme Colors (from app_theme.dart) -->
-    <color name="primary_color">#F4D03E</color>
+    <!-- App Theme Colors — Editorial Warm Paper (Style C) -->
+    <color name="primary_color">#C85A32</color>
     <color name="accent">@color/primary_color</color>
-    <color name="surface0">#000000</color>
-    <color name="surface1">#121212</color>
-    <color name="surface2">#181818</color>
-    <color name="surface3">#202020</color>
-    <color name="text_color">#FFFFFF</color>
-    <color name="secondary_text_color">#B0B0B0</color>
-    <color name="dark_text_color">#000000</color>
-    <color name="light_text_color">#FFFFFF</color>
-    <color name="divider_color">#282828</color>
-    <color name="success_color">#4CAF50</color>
-    <color name="warning_color">#FFC107</color>
-    <color name="error_color">#F44336</color>
-    <color name="info_color">#2196F3</color>
-    <color name="disabled_color">#9E9E9E</color>
-    <color name="border_color">#BDBDBD</color>
+    <color name="surface0">#171412</color>
+    <color name="surface1">#211D19</color>
+    <color name="surface2">#2A2520</color>
+    <color name="surface3">#352F29</color>
+    <color name="text_color">#F5EFE6</color>
+    <color name="secondary_text_color">#AEA395</color>
+    <color name="dark_text_color">#1F1D1A</color>
+    <color name="light_text_color">#FFFDF8</color>
+    <color name="divider_color">#3A332C</color>
+    <color name="success_color">#2F6F4E</color>
+    <color name="warning_color">#D4A359</color>
+    <color name="error_color">#C84332</color>
+    <color name="info_color">#3B7A8C</color>
+    <color name="disabled_color">#9A8E80</color>
+    <color name="border_color">#E5DEC9</color>
 
-    <!-- Widget Colors - Light Theme -->
-    <color name="widget_background">#FFFFFF</color>
-    <color name="widget_background_dark">@color/surface1</color>
-    <color name="widget_border">#E0E0E0</color>
-    <color name="widget_border_dark">@color/divider_color</color>
-    <color name="widget_text_primary">#212121</color>
-    <color name="widget_text_primary_dark">@color/text_color</color>
-    <color name="widget_text_secondary">#757575</color>
-    <color name="widget_text_secondary_dark">@color/secondary_text_color</color>
+    <!-- Widget Colors — Editorial Warm Paper Light & Warm Espresso Dark -->
+    <color name="widget_background">#FFFDF8</color>
+    <color name="widget_background_dark">#211D19</color>
+    <color name="widget_border">#E5DEC9</color>
+    <color name="widget_border_dark">#3A332C</color>
+    <color name="widget_text_primary">#1F1D1A</color>
+    <color name="widget_text_primary_dark">#F5EFE6</color>
+    <color name="widget_text_secondary">#7C7062</color>
+    <color name="widget_text_secondary_dark">#AEA395</color>
     <color name="widget_accent">@color/primary_color</color>
     <color name="widget_success">@color/success_color</color>
-    <color name="widget_checkbox_unchecked">@color/secondary_text_color</color>
-    <color name="widget_checkbox_checked">@color/primary_color</color>
-    <color name="widget_checkbox_partial">@color/warning_color</color>
-    <color name="widget_icon_inner">#000000</color>
+    <color name="widget_checkbox_unchecked">#B5A895</color>
+    <color name="widget_checkbox_checked">#2F6F4E</color>
+    <color name="widget_checkbox_partial">#C85A32</color>
+    <color name="widget_icon_inner">#FFFDF8</color>
+
+    <!-- Cold-start splash screen background -->
+    <color name="splash_background">#F6F2EA</color>
 </resources>

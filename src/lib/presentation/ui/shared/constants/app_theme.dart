@@ -67,12 +67,12 @@ class AppTheme {
   static Color get lightTextColor => _service.lightTextColor;
   static Color get dividerColor => _service.dividerColor;
 
-  // Static Colors (don't change with theme)
-  static const Color successColor = Color(0xFF4CAF50);
-  static const Color warningColor = Color(0xFFFFC107);
-  static const Color errorColor = Color(0xFFF44336);
-  static const Color infoColor = Color(0xFF2196F3);
-  static const Color disabledColor = Color(0xFF9E9E9E);
+  // Static Colors (Editorial Warm Paper semantic palette)
+  static const Color successColor = Color(0xFF2F6F4E);
+  static const Color warningColor = Color(0xFFD4A359);
+  static const Color errorColor = Color(0xFFC84332);
+  static const Color infoColor = Color(0xFF3B7A8C);
+  static const Color disabledColor = Color(0xFF9A8E80);
 
   // Chart Colors (static)
   static const Color chartColor1 = domain.AppTheme.chartColor1;
@@ -87,16 +87,16 @@ class AppTheme {
   static const Color chartColor10 = domain.AppTheme.chartColor10;
 
   // Common UI Colors
-  static const Color borderColor = Color(0xFFBDBDBD);
-  static const Color shadowColor = Color(0x1F000000);
-  static const Color hoverColor = Color(0x0A000000);
-  static const Color focusColor = Color(0x1F000000);
-  static const Color splashColor = Color(0x1F000000);
+  static const Color borderColor = Color(0xFFE5DEC9);
+  static const Color shadowColor = Color(0x14443422);
+  static const Color hoverColor = Color(0x0A443422);
+  static const Color focusColor = Color(0x1A443422);
+  static const Color splashColor = Color(0x1AC85A32);
   static const Color overlayLight = Color(0x1FFFFFFF);
-  static const Color overlayDark = Color(0x1F000000);
+  static const Color overlayDark = Color(0x1F1F1D1A);
 
   // Dimensions
-  static const double containerBorderRadius = 15.0;
+  static const double containerBorderRadius = 14.0;
   static const EdgeInsets containerPadding = EdgeInsets.all(sizeMedium);
 
   // Font Sizes

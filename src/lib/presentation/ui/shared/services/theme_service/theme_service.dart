@@ -20,8 +20,8 @@ class ThemeService with WidgetsBindingObserver implements IThemeService {
   final StreamController<void> _themeChangesController = StreamController<void>.broadcast();
   bool _isDisposed = false;
 
-  AppThemeMode _currentThemeMode = AppThemeMode.auto;
-  AppThemeMode _storedThemeMode = AppThemeMode.auto;
+  AppThemeMode _currentThemeMode = AppThemeMode.light;
+  AppThemeMode _storedThemeMode = AppThemeMode.light;
   bool _isDynamicAccentColorEnabled = false;
   @protected
   AppThemeMode get storedThemeMode => _storedThemeMode;
@@ -72,71 +72,79 @@ class ThemeService with WidgetsBindingObserver implements IThemeService {
   double get densityMultiplier => _effectiveDensityMultiplier;
 
   @override
-  Color get primaryColor => _primaryColor;
+  Color get primaryColor {
+    if (_currentThemeMode == AppThemeMode.dark &&
+        !_isCustomAccentColorEnabled &&
+        !_isDynamicAccentColorEnabled) {
+      // Luminous terracotta for crisp dark-paper legibility (>5.2:1 contrast)
+      return const Color(0xFFE07850);
+    }
+    return _primaryColor;
+  }
 
   @override
   Color get surface0 {
     if (_currentThemeMode == AppThemeMode.light) {
-      return const Color(0xFFFFFBFF);
+      return const Color(0xFFF6F2EA); // Warm Rice Paper canvas
     } else {
-      return const Color(0xFF000000);
+      return const Color(0xFF171412); // Warm Charcoal Espresso canvas
     }
   }
 
   @override
   Color get surface1 {
     if (_currentThemeMode == AppThemeMode.light) {
-      return const Color(0xFFF8F9FA);
+      return const Color(0xFFFFFDF8); // Clean Stationery Card / Dialog / Nav white
     } else {
-      return const Color(0xFF121212);
+      return const Color(0xFF211D19); // Dark Walnut Paper
     }
   }
 
   @override
   Color get surface2 {
     if (_currentThemeMode == AppThemeMode.light) {
-      return const Color(0xFFF1F3F4);
+      return const Color(0xFFFAF6ED); // Soft Linen Header / Input fill
     } else {
-      return const Color(0xFF181818);
+      return const Color(0xFF2A2520); // Elevated Warm Slate
     }
   }
 
   @override
   Color get surface3 {
     if (_currentThemeMode == AppThemeMode.light) {
-      return const Color(0xFFE8EAED);
+      return const Color(0xFFEFE9DA); // Warm Parchment Track / Hover
     } else {
-      return const Color(0xFF202020);
+      return const Color(0xFF352F29); // Warm Espresso Track
     }
   }
 
   @override
   Color get textColor {
-    return _currentThemeMode == AppThemeMode.light ? const Color(0xFF202124) : const Color(0xFFFFFFFF);
+    return _currentThemeMode == AppThemeMode.light ? const Color(0xFF1F1D1A) : const Color(0xFFF5EFE6);
   }
 
   @override
   Color get secondaryTextColor {
-    return _currentThemeMode == AppThemeMode.light ? const Color(0xFF5F6368) : const Color(0xFFB0B0B0);
+    return _currentThemeMode == AppThemeMode.light ? const Color(0xFF7C7062) : const Color(0xFFAEA395);
   }
 
   @override
-  Color get lightTextColor => const Color(0xFFFFFFFF);
+  Color get lightTextColor => const Color(0xFFFFFDF8);
 
   @override
-  Color get darkTextColor => const Color(0xFF000000);
+  Color get darkTextColor => const Color(0xFF1F1D1A);
 
   @override
   Color get dividerColor {
-    return _currentThemeMode == AppThemeMode.light ? const Color(0xFFDADCE0) : const Color(0xFF282828);
+    return _currentThemeMode == AppThemeMode.light ? const Color(0xFFE5DEC9) : const Color(0xFF3A332C);
   }
 
   @override
   Color get barrierColor {
     if (_currentThemeMode == AppThemeMode.light) {
-      return const Color(0xFF000000).withValues(alpha: 0.4);
+      return const Color(0xFF1F1D1A).withValues(alpha: 0.42);
     } else {
-      return surface3.withValues(alpha: 0.8);
+      return const Color(0xFF0C0A09).withValues(alpha: 0.72);
     }
   }
 
@@ -146,6 +154,7 @@ class ThemeService with WidgetsBindingObserver implements IThemeService {
   @override
   ThemeData get themeData {
     final isDark = _currentThemeMode == AppThemeMode.dark;
+    final effectivePrimary = primaryColor;
 
     ColorScheme colorScheme;
     if (_isDynamicAccentColorEnabled) {
@@ -153,15 +162,15 @@ class ThemeService with WidgetsBindingObserver implements IThemeService {
       if (dynamicScheme != null) {
         colorScheme = _createFixedColorScheme(isDark, dynamicScheme.primary);
       } else {
-        colorScheme = _createFixedColorScheme(isDark, _primaryColor);
+        colorScheme = _createFixedColorScheme(isDark, effectivePrimary);
       }
     } else {
-      colorScheme = _createFixedColorScheme(isDark, _primaryColor);
+      colorScheme = _createFixedColorScheme(isDark, effectivePrimary);
     }
 
     final builder = ThemeDataBuilder(
       isDark: isDark,
-      primaryColor: _primaryColor,
+      primaryColor: effectivePrimary,
       densityMultiplier: _effectiveDensityMultiplier,
       surface0: surface0,
       surface1: surface1,
@@ -323,13 +332,13 @@ class ThemeService with WidgetsBindingObserver implements IThemeService {
             _storedThemeMode = AppThemeMode.auto;
             break;
           default:
-            _storedThemeMode = AppThemeMode.auto;
+            _storedThemeMode = AppThemeMode.light;
         }
       } else {
-        _storedThemeMode = AppThemeMode.auto;
+        _storedThemeMode = AppThemeMode.light;
       }
     } catch (e) {
-      _storedThemeMode = AppThemeMode.auto;
+      _storedThemeMode = AppThemeMode.light;
     }
 
     await updateActualThemeMode();
@@ -573,40 +582,65 @@ class ThemeService with WidgetsBindingObserver implements IThemeService {
   }
 
   ColorScheme _createFixedColorScheme(bool isDark, Color primaryColor) {
+    final onPrimaryColor = primaryColor.computeLuminance() > 0.55 ? const Color(0xFF1F1D1A) : const Color(0xFFFFFDF8);
     return isDark
         ? ColorScheme.dark(
             primary: primaryColor,
-            onPrimary: primaryColor.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+            onPrimary: onPrimaryColor,
+            primaryContainer: primaryColor.withValues(alpha: 0.22),
+            onPrimaryContainer: const Color(0xFFFFE5D9),
+            secondary: const Color(0xFF52A67A),
+            onSecondary: const Color(0xFF12231A),
+            secondaryContainer: const Color(0xFF1F382B),
+            onSecondaryContainer: const Color(0xFFBCE8CF),
+            tertiary: const Color(0xFFE0B36B),
+            onTertiary: const Color(0xFF241B0E),
+            error: const Color(0xFFE86A5A),
+            onError: const Color(0xFF280C08),
+            errorContainer: const Color(0xFF3E221D),
+            onErrorContainer: const Color(0xFFFFCFC7),
             surface: surface1,
             onSurface: textColor,
-            secondary: surface3,
-            onSecondary: textColor,
+            onSurfaceVariant: secondaryTextColor,
             outline: dividerColor,
-            outlineVariant: dividerColor.withValues(alpha: 0.5),
-            surfaceTint: Colors.transparent, // Disable surface tinting
+            outlineVariant: dividerColor.withValues(alpha: 0.65),
+            surfaceTint: Colors.transparent,
             surfaceContainerLowest: surface0,
             surfaceContainerLow: surface1,
             surfaceContainer: surface2,
             surfaceContainerHigh: surface3,
             surfaceContainerHighest: surface3,
-            inverseSurface: const Color(0xFFFFFBFF),
+            inverseSurface: const Color(0xFFF6F2EA),
+            onInverseSurface: const Color(0xFF1F1D1A),
           )
         : ColorScheme.light(
             primary: primaryColor,
-            onPrimary: primaryColor.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+            onPrimary: onPrimaryColor,
+            primaryContainer: const Color(0xFFFDEEE8),
+            onPrimaryContainer: const Color(0xFF8F3315),
+            secondary: const Color(0xFF2F6F4E),
+            onSecondary: const Color(0xFFFFFDF8),
+            secondaryContainer: const Color(0xFFE8F3EC),
+            onSecondaryContainer: const Color(0xFF2F6F4E),
+            tertiary: const Color(0xFFD4A359),
+            onTertiary: const Color(0xFF1F1D1A),
+            error: const Color(0xFFC84332),
+            onError: const Color(0xFFFFFDF8),
+            errorContainer: const Color(0xFFFDEEE8),
+            onErrorContainer: const Color(0xFF8F3315),
             surface: surface1,
             onSurface: textColor,
-            secondary: surface3,
-            onSecondary: textColor,
+            onSurfaceVariant: secondaryTextColor,
             outline: dividerColor,
-            outlineVariant: dividerColor.withValues(alpha: 0.5),
-            surfaceTint: Colors.transparent, // Disable surface tinting
+            outlineVariant: const Color(0xFFE9E2D2),
+            surfaceTint: Colors.transparent,
             surfaceContainerLowest: surface0,
             surfaceContainerLow: surface1,
             surfaceContainer: surface2,
             surfaceContainerHigh: surface3,
             surfaceContainerHighest: surface3,
-            inverseSurface: const Color(0xFF121212),
+            inverseSurface: const Color(0xFF1F1D1A),
+            onInverseSurface: const Color(0xFFFFFDF8),
           );
   }
 

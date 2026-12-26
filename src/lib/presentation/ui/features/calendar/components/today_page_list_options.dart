@@ -198,18 +198,31 @@ class _TodayPageListOptionsState extends PersistentListOptionsBaseState<TodayPag
                   FilterChip(
                     avatar: Icon(
                       Icons.notifications_active_outlined,
-                      size: 16,
+                      size: 15,
                       color: widget.hideNonReminderDayHabits
-                          ? Theme.of(context).colorScheme.onSecondaryContainer
+                          ? Theme.of(context).colorScheme.onSecondary
                           : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     label: Text(
                       AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context))
                           ? '仅今日提醒习惯'
                           : 'Reminder days only',
-                      style: Theme.of(context).textTheme.labelMedium,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: widget.hideNonReminderDayHabits
+                                ? Theme.of(context).colorScheme.onSecondary
+                                : Theme.of(context).colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
                     ),
                     selected: widget.hideNonReminderDayHabits,
+                    showCheckmark: false,
+                    selectedColor: Theme.of(context).colorScheme.secondary,
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    side: BorderSide(
+                      color: widget.hideNonReminderDayHabits
+                          ? Theme.of(context).colorScheme.secondary
+                          : Theme.of(context).colorScheme.outline,
+                    ),
                     visualDensity: VisualDensity.compact,
                     onSelected: (value) => widget.onHideNonReminderDayHabitsChanged?.call(value),
                   ),

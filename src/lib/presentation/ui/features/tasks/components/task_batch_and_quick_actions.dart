@@ -382,22 +382,22 @@ class OverdueTasksBanner extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.sizeSmall),
-      padding: const EdgeInsets.symmetric(horizontal: AppTheme.sizeMedium, vertical: AppTheme.sizeSmall),
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.sizeMedium, vertical: 8),
       decoration: BoxDecoration(
-        color: colorScheme.errorContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(AppTheme.containerBorderRadius),
-        border: Border.all(color: colorScheme.error.withValues(alpha: 0.35)),
+        color: colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: colorScheme.error.withValues(alpha: 0.32)),
       ),
       child: Row(
         children: [
-          Icon(Icons.history_toggle_off, size: 18, color: colorScheme.error),
+          Icon(Icons.history_toggle_off, size: 17, color: colorScheme.error),
           const SizedBox(width: AppTheme.sizeSmall),
           Expanded(
             child: Text(
-              isZh ? '有 $overdueCount 项逾期未完成任务' : '$overdueCount overdue incomplete tasks',
+              isZh ? '$overdueCount 项逾期未完成任务待处理' : '$overdueCount overdue incomplete tasks',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.w700,
                   ),
             ),
           ),
@@ -406,10 +406,11 @@ class OverdueTasksBanner extends StatelessWidget {
             style: TextButton.styleFrom(
               visualDensity: VisualDensity.compact,
               foregroundColor: colorScheme.error,
+              textStyle: const TextStyle(fontWeight: FontWeight.w800, decoration: TextDecoration.underline),
             ),
             child: isBusy
                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(isZh ? '全部顺延到今天' : 'Move All to Today'),
+                : Text(isZh ? '全部顺延' : 'Move to Today'),
           ),
         ],
       ),

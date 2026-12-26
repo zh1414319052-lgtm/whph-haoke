@@ -6,19 +6,56 @@
   "fullNameEn": "Work Hard Play Hard",
   "sourceSkill": "apk-remote-popup",
   "editionType": "haoke_optimized",
-  "deliveryStage": "qa",
-  "targetPlatforms": ["android"],
+  "deliveryStage": "formal",
+  "targetPlatforms": [
+    "android"
+  ],
   "applicationId": "me.ahmetcetinkaya.whph",
   "upstreamRepo": "https://github.com/ahmet-cetinkaya/whph",
   "upstreamVersion": "0.24.4",
   "upstreamCommit": "bd26374fc6fa443a8e3feca0d1c691e27a12ca22",
-  "haokeVersion": "0.24.4-haoke.2",
-  "versionCode": 91,
+  "haokeVersion": "0.24.4-haoke.3",
+  "versionCode": 92,
   "license": "GPL-3.0-or-later",
   "isOpenSource": true,
   "isGpl": true,
-  "clientUpdaterBuiltIn": false,
+  "sourceRepository": "https://github.com/zh1414319052-lgtm/whph-haoke",
+  "sourceBranch": "haoke-opt",
+  "sourceTag": "v0.24.4-haoke.3",
+  "uiDesignStyle": "Style C · 温暖手账纸感 (Editorial Warm Paper)",
+  "signing": {
+    "platform": "android",
+    "mode": "shared-release",
+    "alias": "haoke-android-release",
+    "certificateSha256": "2634cbd6f8e2b791b666fef1cde457f95662387ea292320c69f9a56dfc33dc01",
+    "schemes": [
+      "v2",
+      "v3"
+    ]
+  },
+  "artifact": {
+    "filename": "努力工作尽情玩效率管家_v0.24.4-haoke.3_Android_正式版.apk",
+    "sizeBytes": 100949958,
+    "sha256": "9a01fb9c27a5e174ba961ba419d10c2dbe98e67c27586db8942ca6d389f5da0b",
+    "minSdk": 24,
+    "targetSdk": 36,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ]
+  },
+  "clientUpdaterBuiltIn": true,
+  "clientUpdater": {
+    "protocol": "v2",
+    "feedUrl": "https://haoke.org/api/client-updates/v2/Android/me.ahmetcetinkaya.whph/stable",
+    "channel": "stable",
+    "keyId": "haoke-updates-000ef7a45a5a58d5",
+    "publicKeySha256": "000ef7a45a5a58d5cafce6acba5e0292cf0c11b1259f1c89b801bddfdadfe84f",
+    "websiteBound": false,
+    "notificationPublished": false
+  },
   "publicationDeferredByUser": true,
-  "userInstruction": "全给我加入",
-  "updatedAt": "2026-12-26T10:15:00+08:00"
+  "userInstruction": "设计界面ui -> c (温暖手账纸感全量 UI/图标还原 + 正式版阶段 A 收尾待上传网盘)",
+  "updatedAt": "2026-12-26T11:25:00+08:00"
 }
