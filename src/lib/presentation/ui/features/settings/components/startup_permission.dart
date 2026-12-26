@@ -102,13 +102,12 @@ class _StartupPermissionState extends State<StartupPermission> {
     }
   }
 
-  List<String> _getInstructionSteps() {
+  List<String> _getInstructionSteps(String appName) {
     final steps = <String>[];
 
     // Android-specific instructions
     steps.add(_translationService.translate(SettingsTranslationKeys.startupStep1));
-    steps
-        .add(_translationService.translate(SettingsTranslationKeys.startupStep2, namedArgs: {'appName': AppInfo.name}));
+    steps.add(_translationService.translate(SettingsTranslationKeys.startupStep2, namedArgs: {'appName': appName}));
     steps.add(_translationService.translate(SettingsTranslationKeys.startupStep3));
 
     return steps;
@@ -119,7 +118,8 @@ class _StartupPermissionState extends State<StartupPermission> {
     // Only show on Android
     if (!PlatformUtils.isMobile) return const SizedBox.shrink();
 
-    final instructionSteps = _getInstructionSteps();
+    final appName = AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context));
+    final instructionSteps = _getInstructionSteps(appName);
 
     return PermissionCard(
       icon: Icons.launch,

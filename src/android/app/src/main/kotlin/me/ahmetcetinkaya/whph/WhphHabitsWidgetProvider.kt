@@ -74,9 +74,12 @@ class WhphHabitsWidgetProvider : AppWidgetProvider() {
       val dataString = widgetData?.getString("widget_data", null)
 
       var showCompletedIcon = false
-      var habitsTitle = "Habits"
-      var noPendingHabits = "No pending habits"
-      var todayLabel = "Today"
+      val defaultHabitsTitle = context.getString(R.string.widget_habits_title)
+      val defaultNoPendingHabits = context.getString(R.string.widget_no_pending_habits)
+      val defaultTodayLabel = context.getString(R.string.widget_today_label)
+      var habitsTitle = defaultHabitsTitle
+      var noPendingHabits = defaultNoPendingHabits
+      var todayLabel = defaultTodayLabel
 
       if (dataString != null) {
         val data = JSONObject(dataString)
@@ -90,9 +93,9 @@ class WhphHabitsWidgetProvider : AppWidgetProvider() {
         // Read localized strings from widget data
         val localizedStrings = data.optJSONObject("localizedStrings")
         if (localizedStrings != null) {
-          habitsTitle = localizedStrings.optString("habitsTitle", "Habits")
-          noPendingHabits = localizedStrings.optString("noPendingHabits", "No pending habits")
-          todayLabel = localizedStrings.optString("todayLabel", "Today")
+          habitsTitle = localizedStrings.optString("habitsTitle", defaultHabitsTitle)
+          noPendingHabits = localizedStrings.optString("noPendingHabits", defaultNoPendingHabits)
+          todayLabel = localizedStrings.optString("todayLabel", defaultTodayLabel)
         }
       }
 

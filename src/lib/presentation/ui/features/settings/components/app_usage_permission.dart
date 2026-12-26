@@ -132,6 +132,7 @@ class _AppUsagePermissionState extends State<AppUsagePermission> {
   @override
   Widget build(BuildContext context) {
     if (!PlatformUtils.isMobile) return const SizedBox.shrink();
+    final appName = AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context));
 
     return PermissionCard(
       icon: Icons.data_usage,
@@ -145,8 +146,8 @@ class _AppUsagePermissionState extends State<AppUsagePermission> {
       learnMoreDialogDescription: _translationService.translate(SettingsTranslationKeys.appUsageDescription),
       learnMoreDialogSteps: [
         _translationService.translate(SettingsTranslationKeys.appUsageStep1),
-        _translationService.translate(SettingsTranslationKeys.appUsageStep2, namedArgs: {'appName': AppInfo.name}),
-        _translationService.translate(SettingsTranslationKeys.appUsageStep3, namedArgs: {'appName': AppInfo.name}),
+        _translationService.translate(SettingsTranslationKeys.appUsageStep2, namedArgs: {'appName': appName}),
+        _translationService.translate(SettingsTranslationKeys.appUsageStep3, namedArgs: {'appName': appName}),
         _translationService.translate(SettingsTranslationKeys.appUsageStep4),
       ],
     );

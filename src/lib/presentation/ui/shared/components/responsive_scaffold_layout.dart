@@ -80,6 +80,7 @@ class ResponsiveScaffoldLayout extends StatefulWidget {
 class _ResponsiveScaffoldLayoutState extends State<ResponsiveScaffoldLayout> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final _themeService = container.resolve<IThemeService>();
+  final _translationService = container.resolve<ITranslationService>();
 
   @override
   void didChangeDependencies() {
@@ -185,7 +186,8 @@ class _ResponsiveScaffoldLayoutState extends State<ResponsiveScaffoldLayout> {
                 ],
                 Flexible(
                   child: Text(
-                    widget.title ?? AppInfo.shortName,
+                    widget.title ??
+                        AppInfo.shortDisplayNameForLanguage(_translationService.getCurrentLanguage(context)),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -239,7 +241,12 @@ class _ResponsiveScaffoldLayoutState extends State<ResponsiveScaffoldLayout> {
                       children: [
                         const AppLogo(width: 32, height: 32),
                         const SizedBox(width: AppTheme.sizeSmall),
-                        Text(AppInfo.shortName),
+                        Expanded(
+                          child: Text(
+                            AppInfo.shortDisplayNameForLanguage(_translationService.getCurrentLanguage(context)),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     )),
               ),
@@ -394,9 +401,12 @@ class _ResponsiveScaffoldLayoutState extends State<ResponsiveScaffoldLayout> {
                 children: [
                   const AppLogo(width: 24, height: 24),
                   const SizedBox(width: AppTheme.sizeMedium),
-                  Text(
-                    AppInfo.name,
-                    style: Theme.of(context).textTheme.titleLarge,
+                  Expanded(
+                    child: Text(
+                      AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context)),
+                      style: Theme.of(context).textTheme.titleLarge,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),

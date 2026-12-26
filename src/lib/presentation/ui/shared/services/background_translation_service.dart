@@ -7,6 +7,7 @@ import 'package:whph/core/application/features/settings/queries/get_setting_quer
 import 'package:whph/presentation/ui/shared/constants/setting_keys.dart';
 import 'package:whph/core/domain/shared/utils/logger.dart';
 import 'package:whph/core/domain/features/settings/setting.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 
 /// Service for handling background translation when EasyLocalization is not available
 class BackgroundTranslationService {
@@ -25,33 +26,44 @@ class BackgroundTranslationService {
   Future<void> _loadCurrentLocale() async {
     try {
       final mediator = container.resolve<Mediator>();
-      final response = await mediator.send<GetSettingQuery, GetSettingQueryResponse?>(
-        GetSettingQuery(key: SettingKeys.currentLocale),
+      final manualResponse = await mediator.send<GetSettingQuery, GetSettingQueryResponse?>(
+        GetSettingQuery(key: SettingKeys.manualLocale),
       );
 
-      if (response == null) {
-        _currentLocale = 'en';
+      final manualValue = manualResponse?.value.trim() ?? '';
+      if (manualValue.isNotEmpty && manualValue.toLowerCase() != AppLocaleResolver.systemLocaleSentinel) {
+        _currentLocale = AppLocaleResolver.resolveEffectiveLanguageCode(manualOverride: manualValue);
         return;
       }
 
-      _currentLocale = response.value.isNotEmpty ? response.value : 'en';
+      _currentLocale = AppLocaleResolver.resolveSystemPrimaryLanguageCode();
     } catch (e) {
-      _currentLocale = 'en';
-      Logger.error('BackgroundTranslationService: Failed to load locale, using default: $e');
+      _currentLocale = AppLocaleResolver.resolveSystemPrimaryLanguageCode();
+      Logger.error('BackgroundTranslationService: Failed to load locale, using system primary language: $e');
     }
+  }
+
+  Future<void> syncEffectiveLocale(String locale) async {
+    final normalized = AppLocaleResolver.resolveEffectiveLanguageCode(manualOverride: locale);
+    if (_currentLocale == normalized && _translationCache != null) {
+      return;
+    }
+    _currentLocale = normalized;
+    await _loadTranslations();
   }
 
   Future<void> saveCurrentLocale(String locale) async {
     try {
+      final normalized = AppLocaleResolver.resolveEffectiveLanguageCode(manualOverride: locale);
       final mediator = container.resolve<Mediator>();
       await mediator.send<SaveSettingCommand, SaveSettingCommandResponse>(
         SaveSettingCommand(
           key: SettingKeys.currentLocale,
-          value: locale,
+          value: normalized,
           valueType: SettingValueType.string,
         ),
       );
-      _currentLocale = locale;
+      _currentLocale = normalized;
       await _loadTranslations();
     } catch (e) {
       Logger.error('BackgroundTranslationService: Failed to save locale: $e');

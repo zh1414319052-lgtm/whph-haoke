@@ -233,9 +233,8 @@ class _ExactAlarmPermissionState extends State<ExactAlarmPermission> {
     }
   }
 
-  Future<List<String>> _getInstructionSteps() async {
+  Future<List<String>> _getInstructionSteps(String appName) async {
     final steps = <String>[];
-    final appName = AppInfo.name;
 
     steps.add(_translationService.translate(SettingsTranslationKeys.exactAlarmStep1, namedArgs: {'appName': appName}));
     steps.add(_translationService.translate(SettingsTranslationKeys.exactAlarmStep2, namedArgs: {'appName': appName}));
@@ -255,15 +254,17 @@ class _ExactAlarmPermissionState extends State<ExactAlarmPermission> {
       return const SizedBox.shrink();
     }
 
+    final appName = AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context));
+
     return FutureBuilder<List<String>>(
-        future: _getInstructionSteps(),
+        future: _getInstructionSteps(appName),
         builder: (context, snapshot) {
           final instructionSteps = snapshot.data ??
               [
                 _translationService
-                    .translate(SettingsTranslationKeys.exactAlarmStep1, namedArgs: {'appName': AppInfo.name}),
+                    .translate(SettingsTranslationKeys.exactAlarmStep1, namedArgs: {'appName': appName}),
                 _translationService
-                    .translate(SettingsTranslationKeys.exactAlarmStep2, namedArgs: {'appName': AppInfo.name}),
+                    .translate(SettingsTranslationKeys.exactAlarmStep2, namedArgs: {'appName': appName}),
               ];
 
           return PermissionCard(

@@ -41,8 +41,9 @@ class SettingKeys {
   static const String supportDialogShown = 'SUPPORT_DIALOG_SHOWN';
   static const String supportDialogLastShownUsage = 'SUPPORT_DIALOG_LAST_SHOWN_USAGE';
 
-  // Locale Persistence for Notifications
+  // Locale Persistence for Notifications and explicit manual language choice
   static const String currentLocale = 'CURRENT_LOCALE';
+  static const String manualLocale = 'MANUAL_LOCALE';
 
   // Theme Settings
   static const String themeMode = 'THEME_MODE';

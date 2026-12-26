@@ -466,8 +466,8 @@ tasks:
       label: 每天不同的时间
       description: 为一周的每一天设置特定时间
       hint: 选择日期并设置其时间
-      select_time: Select time
-      add_time: Add time
+      select_time: 选择时间
+      add_time: 添加时间
   reminder:
     at_time: 在预定时间
     deadline_reminder_label: 截止日期提醒
@@ -548,7 +548,7 @@ tasks:
     deadline_cannot_be_before_planned: 截止日期必须在计划日期之后
     deadline_time_invalid: 截止时间无效
   view_mode:
-    list_tooltip: List view
+    list_tooltip: 列表视图
     board_tooltip: 看板视图
     calendar_tooltip: 日历视图
   board:

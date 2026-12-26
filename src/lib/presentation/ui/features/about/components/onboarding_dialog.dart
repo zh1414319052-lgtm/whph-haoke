@@ -234,7 +234,9 @@ class _OnboardingDialogState extends State<OnboardingDialog> with WidgetsBinding
               Text(
                 _translationService.translate(
                   step.titleKey,
-                  namedArgs: step.titleKey == AboutTranslationKeys.onboardingTitle1 ? {'appName': AppInfo.name} : null,
+                  namedArgs: step.titleKey == AboutTranslationKeys.onboardingTitle1
+                      ? {'appName': AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context))}
+                      : null,
                 ),
                 style: AppTheme.headlineMedium,
                 textAlign: TextAlign.center,
@@ -244,7 +246,7 @@ class _OnboardingDialogState extends State<OnboardingDialog> with WidgetsBinding
                 _translationService.translate(
                   step.descriptionKey,
                   namedArgs: step.descriptionKey == AboutTranslationKeys.onboardingDescription7
-                      ? {'appName': AppInfo.name}
+                      ? {'appName': AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context))}
                       : null,
                 ),
                 style: AppTheme.bodyMedium,

@@ -179,6 +179,7 @@ class _BatteryOptimizationState extends State<BatteryOptimization> {
   @override
   Widget build(BuildContext context) {
     if (!PlatformUtils.isMobile) return const SizedBox.shrink();
+    final appName = AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context));
 
     return PermissionCard(
       icon: Icons.battery_alert,
@@ -193,9 +194,9 @@ class _BatteryOptimizationState extends State<BatteryOptimization> {
       learnMoreDialogSteps: [
         _translationService.translate(SettingsTranslationKeys.batteryOptimizationStep1),
         _translationService
-            .translate(SettingsTranslationKeys.batteryOptimizationStep2, namedArgs: {'appName': AppInfo.name}),
+            .translate(SettingsTranslationKeys.batteryOptimizationStep2, namedArgs: {'appName': appName}),
         _translationService
-            .translate(SettingsTranslationKeys.batteryOptimizationStep3, namedArgs: {'appName': AppInfo.name}),
+            .translate(SettingsTranslationKeys.batteryOptimizationStep3, namedArgs: {'appName': appName}),
         _translationService.translate(SettingsTranslationKeys.batteryOptimizationStep4),
         _translationService.translate(SettingsTranslationKeys.batteryOptimizationStep5),
         _translationService.translate(SettingsTranslationKeys.batteryOptimizationStep6),

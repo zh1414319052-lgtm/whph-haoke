@@ -83,6 +83,7 @@ class NotesListState extends State<NotesList> with PaginationMixin<NotesList>, L
 
   @override
   void dispose() {
+    _refreshDebounce?.cancel();
     _removeEventListeners();
     _scrollController.dispose();
     super.dispose();
@@ -240,24 +241,24 @@ class NotesListState extends State<NotesList> with PaginationMixin<NotesList>, L
       );
     }
 
-    final noteItems = _buildNoteItems();
+    final entries = _buildNoteEntries();
     final showLoadMore = _hasMore && widget.paginationMode == PaginationMode.loadMore;
     final showInfinityLoading = _hasMore && widget.paginationMode == PaginationMode.infinityScroll && isLoadingMore;
     final extraItemCount = (showLoadMore || showInfinityLoading) ? 1 : 0;
+    final isDense = AppThemeHelper.isScreenSmallerThan(context, AppTheme.screenMedium);
 
     return ListView.builder(
       controller: _scrollController,
-      shrinkWrap: true,
-      itemCount: noteItems.length + extraItemCount,
+      itemCount: entries.length + extraItemCount,
       itemBuilder: (context, index) {
-        if (index < noteItems.length) {
-          return noteItems[index];
+        if (index < entries.length) {
+          return _buildEntryWidget(entries[index], isDense);
         } else if (showLoadMore) {
           return Padding(
             padding: const EdgeInsets.only(top: AppTheme.size2XSmall),
             child: Center(child: LoadMoreButton(onPressed: onLoadMore)),
           );
-        } else if (index < noteItems.length + extraItemCount) {
+        } else if (index < entries.length + extraItemCount) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: AppTheme.sizeMedium),
             child: Center(child: CircularProgressIndicator()),
@@ -268,8 +269,8 @@ class NotesListState extends State<NotesList> with PaginationMixin<NotesList>, L
     );
   }
 
-  List<Widget> _buildNoteItems() {
-    final List<Widget> listItems = [];
+  List<_NoteListEntry> _buildNoteEntries() {
+    final List<_NoteListEntry> entries = [];
     String? currentGroup;
 
     final bool showHeaders =
@@ -282,33 +283,48 @@ class NotesListState extends State<NotesList> with PaginationMixin<NotesList>, L
       if (showHeaders && note.groupName != null && note.groupName != currentGroup) {
         currentGroup = note.groupName;
         if (i > 0) {
-          listItems.add(const SizedBox(height: AppTheme.sizeSmall));
+          entries.add(const _NoteListEntry.spacer());
         }
-        listItems.add(ListGroupHeader(
-          key: ValueKey('header_${note.groupName}'),
-          title: note.isGroupNameTranslatable ? _translationService.translate(note.groupName!) : note.groupName!,
-          isExpanded: !collapsedGroups.contains(note.groupName),
-          onTap: () => toggleGroupCollapse(note.groupName!),
+        entries.add(_NoteListEntry.header(
+          groupName: note.groupName!,
+          isTranslatable: note.isGroupNameTranslatable,
         ));
       } else if (i > 0 && !(showHeaders && currentGroup != null && collapsedGroups.contains(currentGroup))) {
-        listItems.add(const SizedBox(height: AppTheme.sizeSmall));
+        entries.add(const _NoteListEntry.spacer());
       }
 
       if (showHeaders && currentGroup != null && collapsedGroups.contains(currentGroup)) {
         continue;
       }
 
-      listItems.add(Padding(
-        key: ValueKey('note_${note.id}'),
-        padding: const EdgeInsets.symmetric(vertical: 0),
-        child: NoteCard(
-          note: note,
-          onOpenDetails: () => _onNoteSelected(note.id),
-          isDense: AppThemeHelper.isScreenSmallerThan(context, AppTheme.screenMedium),
-        ),
-      ));
+      entries.add(_NoteListEntry.note(note));
     }
-    return listItems;
+    return entries;
+  }
+
+  Widget _buildEntryWidget(_NoteListEntry entry, bool isDense) {
+    if (entry.isSpacer) {
+      return const SizedBox(height: AppTheme.sizeSmall);
+    }
+    if (entry.headerGroupName != null) {
+      final groupName = entry.headerGroupName!;
+      return ListGroupHeader(
+        key: ValueKey('header_$groupName'),
+        title: entry.isHeaderTranslatable ? _translationService.translate(groupName) : groupName,
+        isExpanded: !collapsedGroups.contains(groupName),
+        onTap: () => toggleGroupCollapse(groupName),
+      );
+    }
+    final note = entry.note!;
+    return Padding(
+      key: ValueKey('note_${note.id}'),
+      padding: const EdgeInsets.symmetric(vertical: 0),
+      child: NoteCard(
+        note: note,
+        onOpenDetails: () => _onNoteSelected(note.id),
+        isDense: isDense,
+      ),
+    );
   }
 
   @override
@@ -344,6 +360,32 @@ class NotesListState extends State<NotesList> with PaginationMixin<NotesList>, L
     _notesService.onNoteDeleted.removeListener(_refresh);
     _notesService.onNoteCreated.removeListener(_refresh);
   }
+}
+
+class _NoteListEntry {
+  final bool isSpacer;
+  final String? headerGroupName;
+  final bool isHeaderTranslatable;
+  final NoteListItem? note;
+
+  const _NoteListEntry.spacer()
+      : isSpacer = true,
+        headerGroupName = null,
+        isHeaderTranslatable = false,
+        note = null;
+
+  const _NoteListEntry.header({
+    required String groupName,
+    required bool isTranslatable,
+  })  : isSpacer = false,
+        headerGroupName = groupName,
+        isHeaderTranslatable = isTranslatable,
+        note = null;
+
+  const _NoteListEntry.note(NoteListItem this.note)
+      : isSpacer = false,
+        headerGroupName = null,
+        isHeaderTranslatable = false;
 }
 
 class FilterContext {

@@ -3,8 +3,10 @@ import 'package:acore/acore.dart' show ColorContrastHelper;
 import 'package:whph/main.dart';
 import 'package:whph/presentation/ui/shared/constants/app_theme.dart';
 import 'package:whph/presentation/ui/shared/services/abstraction/i_translation_service.dart';
+import 'package:whph/presentation/ui/shared/services/translation_service.dart';
 import 'package:whph/presentation/ui/features/settings/constants/settings_translation_keys.dart';
 import 'package:whph/presentation/ui/shared/components/section_header.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 
 class LanguageSelectDialog extends StatelessWidget {
   final ITranslationService _translationService;
@@ -12,6 +14,15 @@ class LanguageSelectDialog extends StatelessWidget {
 
   LanguageSelectDialog({super.key, this.onLanguageChanged})
       : _translationService = container.resolve<ITranslationService>();
+
+  static const Map<String, String> _zhSectionTitles = {
+    'Western Europe': '西欧',
+    'Northern Europe': '北欧',
+    'Central Europe': '中欧',
+    'Eastern Europe': '东欧',
+    'Southern Europe': '南欧',
+    'Asia': '亚洲',
+  };
 
   static const List<_LanguageSection> _languageSections = [
     _LanguageSection(
@@ -63,7 +74,7 @@ class LanguageSelectDialog extends StatelessWidget {
       languages: [
         _LanguageOption(code: 'ja', displayName: '日本語', englishName: 'Japanese'),
         _LanguageOption(code: 'ko', displayName: '한국어', englishName: 'Korean'),
-        _LanguageOption(code: 'zh', displayName: '中文', englishName: 'Chinese'),
+        _LanguageOption(code: 'zh', displayName: '简体中文', englishName: 'Chinese (Simplified)'),
       ],
     ),
   ];
@@ -77,8 +88,51 @@ class LanguageSelectDialog extends StatelessWidget {
     }
   }
 
-  Widget _buildLanguageTile(BuildContext context, _LanguageOption language) {
-    final isSelected = _translationService.getCurrentLanguage(context) == language.code;
+  Widget _buildSystemOptionTile(BuildContext context, bool isChinese, bool isFollowingSystem) {
+    final resolvedCode = AppLocaleResolver.resolveSystemPrimaryLanguageCode();
+    final resolvedLabel = resolvedCode == 'zh'
+        ? (isChinese ? '简体中文' : 'Simplified Chinese')
+        : (isChinese ? '英文' : 'English');
+
+    return Card(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppTheme.sizeMedium,
+        vertical: AppTheme.sizeXSmall,
+      ),
+      elevation: isFollowingSystem ? 4 : 1,
+      child: ListTile(
+        leading: _StyledLanguageCode(
+          languageCode: 'SYS',
+          isActive: isFollowingSystem,
+        ),
+        title: Text(
+          isChinese ? '跟随系统首选语言' : 'Follow System Primary Language',
+          style: AppTheme.bodyMedium.copyWith(
+            fontWeight: isFollowingSystem ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+        subtitle: Text(
+          isChinese ? '当前匹配：$resolvedLabel' : 'Resolved: $resolvedLabel',
+          style: AppTheme.bodySmall.copyWith(
+            color: Colors.grey[600],
+          ),
+        ),
+        trailing: isFollowingSystem
+            ? Icon(
+                Icons.check_circle,
+                color: Theme.of(context).primaryColor,
+              )
+            : Icon(
+                Icons.radio_button_unchecked,
+                color: Theme.of(context).colorScheme.onSurface.withAlpha((255 * 0.4).toInt()),
+              ),
+        onTap: () => _changeLanguage(context, AppLocaleResolver.systemLocaleSentinel),
+      ),
+    );
+  }
+
+  Widget _buildLanguageTile(BuildContext context, _LanguageOption language, bool isFollowingSystem) {
+    final isSelected = !isFollowingSystem && _translationService.getCurrentLanguage(context) == language.code;
 
     return Card(
       margin: const EdgeInsets.symmetric(
@@ -119,6 +173,11 @@ class LanguageSelectDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currentLang = _translationService.getCurrentLanguage(context);
+    final isChinese = AppLocaleResolver.isChineseLanguageCode(currentLang);
+    final isFollowingSystem =
+        _translationService is TranslationService && _translationService.isFollowingSystemLanguage;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -141,11 +200,12 @@ class LanguageSelectDialog extends StatelessWidget {
                 ),
               ),
             ),
+            _buildSystemOptionTile(context, isChinese, isFollowingSystem),
             for (final section in _languageSections) ...[
               SectionHeader(
-                title: section.title,
+                title: isChinese ? (_zhSectionTitles[section.title] ?? section.title) : section.title,
               ),
-              for (final language in section.languages) _buildLanguageTile(context, language),
+              for (final language in section.languages) _buildLanguageTile(context, language, isFollowingSystem),
             ],
             const SizedBox(height: AppTheme.sizeLarge),
           ],
@@ -236,9 +296,11 @@ class _LanguageInfoCard extends StatelessWidget {
             color: textColor,
           ),
           const SizedBox(width: AppTheme.sizeSmall),
-          Text(
-            text,
-            style: theme.textTheme.bodySmall?.copyWith(color: textColor),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(color: textColor),
+            ),
           ),
         ],
       ),

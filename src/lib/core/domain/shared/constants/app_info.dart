@@ -11,8 +11,11 @@ import 'package:whph/core/domain/shared/constants/app_assets.dart';
 class AppInfo {
   static const String name = "Work Hard Play Hard";
   static const String shortName = "WHPH";
-  static const String version = "0.24.4";
-  static const String buildNumber = "89";
+  static const String zhName = "努力工作尽情玩效率管家";
+  static const String version = "0.24.4-haoke.1";
+  static const String buildNumber = "90";
+  static const String upstreamVersion = "0.24.4";
+  static const String upstreamBuildNumber = "89";
   static const String websiteUrl = "https://whph.ahmetcetinkaya.me/";
   static const String sourceCodeUrl = "https://github.com/ahmet-cetinkaya/whph";
   static const String changelogUrl = "$sourceCodeUrl/blob/main/CHANGELOG.md";
@@ -22,4 +25,13 @@ class AppInfo {
   static const String supportEmail = "contact@ahmetcetinkaya.me";
   static const String feedbackUrl = "https://github.com/ahmet-cetinkaya/whph/issues";
   static const String flatpakPackagingUrl = "$sourceCodeUrl/blob/main/docs/packaging/FLATPAK_PACKAGING.md";
+  static const String haokeToolsUrl = "https://haoke.org";
+
+  static String displayNameForLanguage(String languageCode) {
+    return languageCode.trim().toLowerCase().startsWith('zh') ? zhName : name;
+  }
+
+  static String shortDisplayNameForLanguage(String languageCode) {
+    return languageCode.trim().toLowerCase().startsWith('zh') ? zhName : shortName;
+  }
 }

@@ -23,6 +23,15 @@ class AppAbout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currentLang = _translationService.getCurrentLanguage(context);
+    final isChinese = currentLang.toLowerCase().startsWith('zh');
+    final displayName = AppInfo.displayNameForLanguage(currentLang);
+    final communityNote = isChinese
+        ? '基于 Work Hard Play Hard (WHPH) 开源项目 · 社区体验优化版（GPL-3.0）'
+        : 'Community-enhanced build based on Work Hard Play Hard (WHPH) (GPL-3.0)';
+    final haokeToolsTitle = isChinese ? '浩科工具站' : 'Haoke Tools';
+    final launchErrorText = isChinese ? '无法打开外部浏览器，请稍后重试' : 'Could not open external browser';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -35,15 +44,26 @@ class AppAbout extends StatelessWidget {
         ),
         const SizedBox(height: AppTheme.sizeMedium),
         Text(
-          AppInfo.name,
+          displayName,
           style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
+          textAlign: TextAlign.center,
         ),
+        const SizedBox(height: AppTheme.size2XSmall),
         Text(
           _translationService.translate(
             AboutTranslationKeys.version,
             namedArgs: {'version': AppInfo.version},
           ),
           style: AppTheme.bodyMedium.copyWith(color: AppTheme.secondaryTextColor),
+        ),
+        const SizedBox(height: AppTheme.size2XSmall),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.sizeMedium),
+          child: Text(
+            communityNote,
+            style: AppTheme.bodySmall.copyWith(color: AppTheme.secondaryTextColor),
+            textAlign: TextAlign.center,
+          ),
         ),
         const SizedBox(height: AppTheme.sizeXLarge),
 
@@ -53,7 +73,7 @@ class AppAbout extends StatelessWidget {
           child: Text(
             _translationService.translate(
               AboutTranslationKeys.description,
-              namedArgs: {'appName': AppInfo.name},
+              namedArgs: {'appName': displayName},
             ),
             style: AppTheme.bodyMedium,
             textAlign: TextAlign.center,
@@ -67,16 +87,35 @@ class AppAbout extends StatelessWidget {
           child: Column(
             children: [
               SettingsMenuTile(
+                icon: Icons.public,
+                title: haokeToolsTitle,
+                onTap: () => _launchUrl(
+                  AppInfo.haokeToolsUrl,
+                  context: context,
+                  errorMessage: launchErrorText,
+                ),
+                isActive: true,
+              ),
+              const SizedBox(height: AppTheme.sizeSmall),
+              SettingsMenuTile(
                 icon: Icons.language,
                 title: _translationService.translate(AboutTranslationKeys.websiteLink),
-                onTap: () => _launchUrl(AppInfo.websiteUrl),
+                onTap: () => _launchUrl(
+                  AppInfo.websiteUrl,
+                  context: context,
+                  errorMessage: launchErrorText,
+                ),
                 isActive: true,
               ),
               const SizedBox(height: AppTheme.sizeSmall),
               SettingsMenuTile(
                 icon: Icons.code,
                 title: _translationService.translate(AboutTranslationKeys.sourceCodeLink),
-                onTap: () => _launchUrl(AppInfo.sourceCodeUrl),
+                onTap: () => _launchUrl(
+                  AppInfo.sourceCodeUrl,
+                  context: context,
+                  errorMessage: launchErrorText,
+                ),
                 isActive: true,
               ),
               const SizedBox(height: AppTheme.sizeSmall),
@@ -90,7 +129,11 @@ class AppAbout extends StatelessWidget {
               SettingsMenuTile(
                 icon: Icons.mail,
                 title: _translationService.translate(AboutTranslationKeys.contact),
-                onTap: () => _launchUrl('mailto:${AppInfo.supportEmail}'),
+                onTap: () => _launchUrl(
+                  'mailto:${AppInfo.supportEmail}',
+                  context: context,
+                  errorMessage: launchErrorText,
+                ),
                 isActive: true,
               ),
               if (PlatformUtils.isDesktop) ...[
@@ -117,10 +160,20 @@ class AppAbout extends StatelessWidget {
     );
   }
 
-  Future<void> _launchUrl(String url) async {
+  Future<void> _launchUrl(
+    String url, {
+    BuildContext? context,
+    String? errorMessage,
+  }) async {
     final uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched) {
       Logger.error('Could not launch $url');
+      if (context != null && context.mounted && errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMessage)),
+        );
+      }
     }
   }
 

@@ -17,11 +17,12 @@ class StartupErrorReporterService {
   void reportError() {
     final error = _errorState.startupError ?? 'Unknown startup error';
     final stackTrace = _errorState.startupStackTrace;
+    final displayName = AppInfo.displayNameForLanguage(_translationService.currentLocale);
 
     String errorBody = _translationService.translate(
       SharedTranslationKeys.errorReportTemplate,
       namedArgs: {
-        'appName': AppInfo.name,
+        'appName': displayName,
         'version': AppInfo.version,
         'device': Platform.localHostname,
         'os': Platform.operatingSystem,
@@ -33,7 +34,7 @@ class StartupErrorReporterService {
 
     // Fallback if translation fails (returns the key)
     if (errorBody == SharedTranslationKeys.errorReportTemplate) {
-      errorBody = '''Hi, I encountered a startup error while using the ${AppInfo.name} app.
+      errorBody = '''Hi, I encountered a startup error while using the $displayName app.
 
 Here's information that might help you diagnose the issue:
 App Version: ${AppInfo.version}
@@ -54,12 +55,12 @@ Thanks!''';
 
     String subject = _translationService.translate(
       SharedTranslationKeys.errorReportSubject,
-      namedArgs: {'appName': AppInfo.name},
+      namedArgs: {'appName': displayName},
     );
 
     // Fallback if translation fails
     if (subject == SharedTranslationKeys.errorReportSubject) {
-      subject = '${AppInfo.name} App: Startup Error Report';
+      subject = '$displayName App: Startup Error Report';
     }
 
     final encodedSubject = Uri.encodeFull(subject);

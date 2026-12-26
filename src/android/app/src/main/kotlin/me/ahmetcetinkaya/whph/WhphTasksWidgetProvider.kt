@@ -74,9 +74,12 @@ class WhphTasksWidgetProvider : AppWidgetProvider() {
       val dataString = widgetData?.getString("widget_data", null)
 
       var showCompletedIcon = false
-      var tasksTitle = "Tasks"
-      var noPendingTasks = "No pending tasks"
-      var todayLabel = "Today"
+      val defaultTasksTitle = context.getString(R.string.widget_tasks_title)
+      val defaultNoPendingTasks = context.getString(R.string.widget_no_pending_tasks)
+      val defaultTodayLabel = context.getString(R.string.widget_today_label)
+      var tasksTitle = defaultTasksTitle
+      var noPendingTasks = defaultNoPendingTasks
+      var todayLabel = defaultTodayLabel
 
       if (dataString != null) {
         val data = JSONObject(dataString)
@@ -90,9 +93,9 @@ class WhphTasksWidgetProvider : AppWidgetProvider() {
         // Read localized strings from widget data
         val localizedStrings = data.optJSONObject("localizedStrings")
         if (localizedStrings != null) {
-          tasksTitle = localizedStrings.optString("tasksTitle", "Tasks")
-          noPendingTasks = localizedStrings.optString("noPendingTasks", "No pending tasks")
-          todayLabel = localizedStrings.optString("todayLabel", "Today")
+          tasksTitle = localizedStrings.optString("tasksTitle", defaultTasksTitle)
+          noPendingTasks = localizedStrings.optString("noPendingTasks", defaultNoPendingTasks)
+          todayLabel = localizedStrings.optString("todayLabel", defaultTodayLabel)
         }
       }
 

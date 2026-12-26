@@ -81,7 +81,8 @@ android {
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            def hasReleaseKeystore = keystorePropertiesFile.exists() && keystoreProperties['storeFile']
+            signingConfig = hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

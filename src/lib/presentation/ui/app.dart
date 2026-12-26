@@ -11,7 +11,9 @@ import 'package:whph/presentation/ui/features/about/services/abstraction/i_suppo
 import 'package:whph/presentation/ui/features/about/services/abstraction/i_changelog_dialog_service.dart';
 import 'package:whph/presentation/ui/shared/services/abstraction/i_system_tray_service.dart';
 import 'package:whph/presentation/ui/shared/services/abstraction/i_theme_service.dart';
+import 'package:whph/presentation/ui/shared/services/abstraction/i_translation_service.dart';
 import 'package:whph/presentation/ui/shared/services/background_translation_service.dart';
+import 'package:whph/presentation/ui/shared/services/translation_service.dart';
 import 'package:whph/presentation/ui/shared/state/app_startup_error_state.dart';
 import 'package:whph/presentation/ui/shared/widgets/startup_error_screen.dart';
 import 'package:whph/presentation/ui/shared/services/startup_error_reporter_service.dart';
@@ -38,14 +40,16 @@ class App extends StatefulWidget {
   State<App> createState() => _AppState();
 }
 
-class _AppState extends State<App> {
+class _AppState extends State<App> with WidgetsBindingObserver {
   late final AppInitializationService _initializationService;
   late final AppLifecycleService _lifecycleService;
   late final IThemeService _themeService;
+  late final ITranslationService _translationService;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     _initializationService = AppInitializationService(
       widget.container.resolve<Mediator>(),
@@ -60,6 +64,7 @@ class _AppState extends State<App> {
     );
 
     _themeService = widget.container.resolve<IThemeService>();
+    _translationService = widget.container.resolve<ITranslationService>();
 
     _lifecycleService.initialize();
     _initializeApp();
@@ -67,9 +72,20 @@ class _AppState extends State<App> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _lifecycleService.dispose();
     ContextManager.clearContext();
     super.dispose();
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    super.didChangeLocales(locales);
+    if (!mounted) return;
+    final service = _translationService;
+    if (service is TranslationService) {
+      service.syncWithSystemLocale(context, locales);
+    }
   }
 
   /// Initialize app-level services and dialogs
@@ -106,14 +122,19 @@ class _AppState extends State<App> {
       ContextManager.setContext(navContext);
     }
     await _initializationService.initializeApp(widget.navigatorKey);
-    await _saveCurrentLocaleForNotifications();
+    await _syncCurrentLocaleForNotifications();
   }
 
-  /// Save the current locale to ensure notifications work in background
-  Future<void> _saveCurrentLocaleForNotifications() async {
+  /// Sync the active locale to background translation cache without freezing system locale detection
+  Future<void> _syncCurrentLocaleForNotifications() async {
     try {
-      final currentLocale = context.locale.languageCode;
-      await BackgroundTranslationService().saveCurrentLocale(currentLocale);
+      if (!mounted) return;
+      final service = _translationService;
+      if (service is TranslationService) {
+        await service.syncWithSystemLocale(context);
+      }
+      if (!mounted) return;
+      await BackgroundTranslationService().syncEffectiveLocale(context.locale.languageCode);
     } catch (e) {
       // Error handled silently to not block app initialization
     }
@@ -143,7 +164,7 @@ class _AppState extends State<App> {
             localizationsDelegates: context.localizationDelegates,
             supportedLocales: context.supportedLocales,
             locale: context.locale,
-            title: AppInfo.name,
+            title: AppInfo.displayNameForLanguage(context.locale.languageCode),
             theme: _themeService.themeData,
             debugShowCheckedModeBanner: false,
             onGenerateRoute: AppRoutes.onGenerateRoute,

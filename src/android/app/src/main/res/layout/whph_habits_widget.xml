@@ -24,7 +24,7 @@
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1"
-      android:text="Habits"
+      android:text="@string/widget_habits_title"
       android:textSize="16sp"
       android:textStyle="bold"
       android:textColor="@color/widget_text_primary"
@@ -34,7 +34,7 @@
       android:id="@+id/habits_widget_timestamp"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="Today"
+      android:text="@string/widget_today_label"
       android:textSize="10sp"
       android:textColor="@color/widget_text_secondary"
       android:fontFamily="sans-serif-medium"
@@ -47,7 +47,7 @@
       android:clickable="true"
       android:background="@drawable/widget_refresh_background"
       android:padding="4dp"
-      android:contentDescription="Refresh habits widget"
+      android:contentDescription="@string/widget_refresh_habits_desc"
       android:scaleType="centerInside"
     />
   </LinearLayout>
@@ -79,7 +79,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:gravity="center"
-      android:text="No pending habits"
+      android:text="@string/widget_no_pending_habits"
       android:textColor="@color/widget_text_secondary"
       android:textSize="12sp"
       android:layout_marginBottom="8dp"
@@ -90,7 +90,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:src="@drawable/ic_widget_done_all"
-      android:contentDescription="All habits completed"
+      android:contentDescription="@string/widget_all_habits_completed_desc"
       android:padding="8dp"
     />
   </LinearLayout>

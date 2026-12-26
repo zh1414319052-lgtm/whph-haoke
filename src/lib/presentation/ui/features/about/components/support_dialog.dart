@@ -27,6 +27,7 @@ class SupportDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final displayName = AppInfo.displayNameForLanguage(_translationService.getCurrentLanguage(context));
     return Dialog(
       child: Container(
         width: MediaQuery.sizeOf(context).width * 0.8,
@@ -82,7 +83,7 @@ class SupportDialog extends StatelessWidget {
                   child: Text(
                     _translationService.translate(
                       AboutTranslationKeys.supportMeTitle,
-                      namedArgs: {'appName': AppInfo.name},
+                      namedArgs: {'appName': displayName},
                     ),
                     style: AppTheme.headlineSmall,
                   ),
@@ -93,7 +94,7 @@ class SupportDialog extends StatelessWidget {
             Text(
               _translationService.translate(
                 AboutTranslationKeys.supportMeDescription,
-                namedArgs: {'appName': AppInfo.name},
+                namedArgs: {'appName': displayName},
               ),
               style: AppTheme.bodyMedium,
             ),

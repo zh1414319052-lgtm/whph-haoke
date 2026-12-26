@@ -53,7 +53,7 @@ class ChangelogService implements IChangelogService {
 
   @override
   Future<ChangelogEntry?> fetchChangelog(String localeCode) async {
-    final buildNumber = AppInfo.buildNumber;
+    final buildNumber = AppInfo.upstreamBuildNumber;
     final fastlaneLocale = _localeMapping[localeCode] ?? _fallbackLocale;
 
     // Create cache key

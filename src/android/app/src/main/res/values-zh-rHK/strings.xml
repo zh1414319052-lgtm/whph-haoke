@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+    <string name="app_name">努力工作尽情玩效率管家</string>
+    <string name="tasks_widget_description">查看并完成您的每日任务</string>
+    <string name="habits_widget_description">跟踪并完成您的每日习惯</string>
+    <string name="notification_action_mark_done">标记为完成</string>
+    <string name="widget_tasks_title">任务</string>
+    <string name="widget_habits_title">习惯</string>
+    <string name="widget_today_label">今天</string>
+    <string name="widget_no_pending_tasks">暂无待办任务</string>
+    <string name="widget_no_pending_habits">暂无待办习惯</string>
+    <string name="widget_refresh_tasks_desc">刷新任务小组件</string>
+    <string name="widget_refresh_habits_desc">刷新习惯小组件</string>
+    <string name="widget_all_tasks_completed_desc">所有任务已完成</string>
+    <string name="widget_all_habits_completed_desc">所有习惯已完成</string>
+    <string name="widget_preview_task_1">完成项目报告</string>
+    <string name="widget_preview_task_2">联系项目沟通</string>
+    <string name="widget_preview_task_3">采购日常用品</string>
+    <string name="widget_preview_habit_1">每日冥想</string>
+    <string name="widget_preview_habit_2">按时喝水</string>
+    <string name="widget_preview_habit_3">每日阅读十页</string>
+    <string name="notification_channel_tasks_name">任务提醒</string>
+    <string name="notification_channel_tasks_desc">任务计划与截止提醒通知</string>
+    <string name="notification_channel_habits_name">习惯提醒</string>
+    <string name="notification_channel_habits_desc">每日习惯打卡提醒通知</string>
+    <string name="notification_default_title">提醒</string>
+    <string name="notification_default_body">您有一条提醒</string>
+</resources>

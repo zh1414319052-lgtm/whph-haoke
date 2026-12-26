@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <string name="app_name">WHPH</string>
-    <string
-    name="tasks_widget_description"
-  >Ansicht und Erledigung Ihrer täglichen Aufgaben</string>
-    <string
-    name="habits_widget_description"
-  >Verfolgen und erfüllen Sie Ihre täglichen Gewohnheiten</string>
-    <string name="notification_action_mark_done">Als erledigt markieren</string>
+    <string name="tasks_widget_description">View and complete your daily tasks</string>
+    <string name="habits_widget_description">Track and complete your daily habits</string>
+    <string name="notification_action_mark_done">Mark Done</string>
+    <string name="widget_tasks_title">Tasks</string>
+    <string name="widget_habits_title">Habits</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_no_pending_tasks">No pending tasks</string>
+    <string name="widget_no_pending_habits">No pending habits</string>
+    <string name="widget_refresh_tasks_desc">Refresh tasks widget</string>
+    <string name="widget_refresh_habits_desc">Refresh habits widget</string>
+    <string name="widget_all_tasks_completed_desc">All tasks completed</string>
+    <string name="widget_all_habits_completed_desc">All habits completed</string>
+    <string name="widget_preview_task_1">Finish Report</string>
+    <string name="widget_preview_task_2">Call John</string>
+    <string name="widget_preview_task_3">Buy Groceries</string>
+    <string name="widget_preview_habit_1">Daily Meditation</string>
+    <string name="widget_preview_habit_2">Drink Water</string>
+    <string name="widget_preview_habit_3">Read 10 Pages</string>
+    <string name="notification_channel_tasks_name">Task Reminders</string>
+    <string name="notification_channel_tasks_desc">Notifications for task reminders</string>
+    <string name="notification_channel_habits_name">Habit Reminders</string>
+    <string name="notification_channel_habits_desc">Notifications for habit reminders</string>
+    <string name="notification_default_title">Reminder</string>
+    <string name="notification_default_body">You have a reminder</string>
 </resources>

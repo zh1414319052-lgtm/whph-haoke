@@ -87,8 +87,12 @@ class NotificationReceiver : BroadcastReceiver() {
 
       Constants.IntentActions.ALARM_TRIGGERED -> {
         val notificationId = intent.getIntExtra(Constants.IntentExtras.NOTIFICATION_ID, -1)
-        val title = intent.getStringExtra(Constants.IntentExtras.TITLE) ?: "Reminder"
-        val body = intent.getStringExtra(Constants.IntentExtras.BODY) ?: "You have a reminder"
+        val title =
+          intent.getStringExtra(Constants.IntentExtras.TITLE)
+            ?: context.getString(R.string.notification_default_title)
+        val body =
+          intent.getStringExtra(Constants.IntentExtras.BODY)
+            ?: context.getString(R.string.notification_default_body)
         val payload = intent.getStringExtra(Constants.IntentExtras.PAYLOAD)
         val actionButtonText = intent.getStringExtra(Constants.IntentExtras.ACTION_BUTTON_TEXT)
 

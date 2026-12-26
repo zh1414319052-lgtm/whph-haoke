@@ -58,8 +58,9 @@ class ChangelogDialog extends StatelessWidget {
                       height: 80,
                     ),
                     Text(
-                      AppInfo.name,
+                      AppInfo.displayNameForLanguage(translationService.getCurrentLanguage(context)),
                       style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center,
                     ),
                     Text(
                       translationService.translate(

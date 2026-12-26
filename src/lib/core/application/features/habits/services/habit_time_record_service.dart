@@ -1,4 +1,5 @@
 import 'package:whph/core/domain/features/habits/habit_time_record.dart';
+import 'package:whph/core/application/features/habits/services/habit_day_state_resolver.dart';
 import 'package:whph/core/application/features/habits/services/i_habit_time_record_repository.dart';
 import 'package:whph/core/application/shared/utils/key_helper.dart';
 import 'package:acore/acore.dart';
@@ -83,13 +84,19 @@ class HabitTimeRecordService {
     );
   }
 
-  /// Sets total duration for a habit time record in the hour bucket
+  /// Sets total duration for the habit across the local day of [targetDate].
+  ///
+  /// Matching task duration semantics: other live time records on that local day
+  /// (including earlier hour buckets and completion estimates) are zeroed out
+  /// without hard deletion, and the target hour's non-estimated bucket stores
+  /// [totalDuration].
   static Future<HabitTimeRecord> setTotalDurationForHabitTimeRecord({
     required IHabitTimeRecordRepository repository,
     required String habitId,
     required DateTime targetDate,
     required int totalDuration,
   }) async {
+    final dayRange = HabitDayStateResolver.utcRangeFor(targetDate);
     final record = await findOrCreateHabitTimeRecord(
       repository: repository,
       habitId: habitId,
@@ -97,6 +104,19 @@ class HabitTimeRecordService {
       isEstimated: false,
       initialDuration: 0,
     );
+
+    final dayRecords = await repository.getByHabitIdAndDateRange(
+      habitId,
+      dayRange.start,
+      dayRange.end,
+    );
+    for (final existing in dayRecords) {
+      if (existing.id == record.id || existing.deletedDate != null) continue;
+      if (existing.duration != 0) {
+        existing.duration = 0;
+        await repository.update(existing);
+      }
+    }
 
     record.duration = totalDuration;
     await repository.update(record);

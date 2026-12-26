@@ -272,6 +272,24 @@ habits:
   tags:
     add_tooltip: 添加标签
     select_tooltip: 选择标签
+  time_display:
+    actual_time_tooltip: 当天实际记录的时间
+    estimated: 预计
+    estimated_time_tooltip: 基于习惯设置的预计时间
+    no_time_logged_tooltip: 当天未记录时间
+  time_logging:
+    add_time: 添加时间
+    add_time_description: 将指定时间添加到现有记录中
+    dialog_title: 记录时间
+    duration: 要添加的时长
+    invalid_input: 请输入有效的小时和分钟
+    log_time: 记录时间
+    mode: 记录模式
+    set_total: 设置总时长
+    set_total_description: 设置所选日期的总时长
+    total_time: 当日总时长
+  timer:
+    label: 计时器
   tooltips:
     add_habit: 添加习惯
     decrease_daily_target: 减少每日目标

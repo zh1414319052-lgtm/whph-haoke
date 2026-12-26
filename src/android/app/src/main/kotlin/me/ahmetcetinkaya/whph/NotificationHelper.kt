@@ -29,16 +29,16 @@ class NotificationHelper(private val context: Context) {
       createNotificationChannel(
         notificationManager,
         Constants.NotificationChannels.TASK_CHANNEL_ID,
-        Constants.NotificationChannels.TASK_CHANNEL_NAME,
-        "Notifications for task reminders",
+        context.getString(R.string.notification_channel_tasks_name),
+        context.getString(R.string.notification_channel_tasks_desc),
         Color.RED,
       )
 
       createNotificationChannel(
         notificationManager,
         Constants.NotificationChannels.HABIT_CHANNEL_ID,
-        Constants.NotificationChannels.HABIT_CHANNEL_NAME,
-        "Notifications for habit reminders",
+        context.getString(R.string.notification_channel_habits_name),
+        context.getString(R.string.notification_channel_habits_desc),
         Color.BLUE,
       )
     }
