@@ -35,4 +35,21 @@
     android:lineSpacingExtra="1dp"
     android:fontFamily="sans-serif"
   />
+
+  <!-- Scheduled / Overdue Time Badge -->
+  <TextView
+    android:id="@+id/task_time_badge"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="6dp"
+    android:layout_gravity="center_vertical"
+    android:textSize="10sp"
+    android:textColor="@color/widget_text_secondary"
+    android:background="@drawable/widget_checkbox_background"
+    android:paddingHorizontal="5dp"
+    android:paddingVertical="2dp"
+    android:visibility="gone"
+    android:maxLines="1"
+    android:fontFamily="sans-serif-medium"
+  />
 </LinearLayout>

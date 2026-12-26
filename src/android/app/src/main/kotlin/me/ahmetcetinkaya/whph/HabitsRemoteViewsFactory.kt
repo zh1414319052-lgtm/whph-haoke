@@ -56,8 +56,16 @@ class HabitsRemoteViewsFactory(private val context: Context) :
       val hasGoal = habit.optBoolean("hasGoal", false)
       val dailyTarget = habit.optInt("dailyTarget", 1)
       val currentCompletionCount = habit.optInt("currentCompletionCount", 0)
+      val reminderTime = habit.optString("reminderTime", "")
 
       views.setTextViewText(R.id.habit_title, name)
+
+      if (reminderTime.isNotEmpty() && !isCompletedToday) {
+        views.setViewVisibility(R.id.habit_time_badge, View.VISIBLE)
+        views.setTextViewText(R.id.habit_time_badge, reminderTime)
+      } else {
+        views.setViewVisibility(R.id.habit_time_badge, View.GONE)
+      }
 
       // Logic copied from Provider to determine icon
       if (hasGoal && dailyTarget > 1) {

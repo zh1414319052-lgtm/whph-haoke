@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:whph/core/domain/shared/utils/logger.dart';
 import 'package:whph/infrastructure/shared/features/notification/abstractions/i_notification_payload_handler.dart';
+import 'package:whph/presentation/ui/features/habits/pages/habits_page.dart';
+import 'package:whph/presentation/ui/features/tasks/components/quick_add_task_dialog/quick_add_task_dialog.dart';
 
 /// Implementation of the notification payload handler that uses JSON payloads
 class JsonNotificationPayloadHandler implements INotificationPayloadHandler {
@@ -38,6 +40,37 @@ class JsonNotificationPayloadHandler implements INotificationPayloadHandler {
     try {
       // Parse payload as JSON
       final Map<String, dynamic> payloadData = json.decode(payload);
+
+      // Handle Android home-screen widget quick-add actions
+      final String? widgetAction = payloadData['action'] as String?;
+      if (widgetAction == 'quick_add_task') {
+        _handledPayloadHashes.add(payloadHash);
+        _schedulePayloadCleanup(payloadHash);
+        await Future.microtask(() {
+          if (context.mounted) {
+            QuickAddTaskDialog.show(
+              context: context,
+              initialPlannedDate: DateTime.now(),
+            );
+          }
+        });
+        return;
+      } else if (widgetAction == 'quick_add_habit') {
+        _handledPayloadHashes.add(payloadHash);
+        _schedulePayloadCleanup(payloadHash);
+        await Future.microtask(() {
+          if (context.mounted) {
+            _navigate(
+              {
+                'route': HabitsPage.route,
+                'arguments': {'quickAddHabit': true},
+              },
+              context,
+            );
+          }
+        });
+        return;
+      }
 
       // Standard route navigation
       if (payloadData.containsKey('route')) {
@@ -82,6 +115,10 @@ class JsonNotificationPayloadHandler implements INotificationPayloadHandler {
     try {
       // For JSON payloads, we can check the actual content
       final Map<String, dynamic> data = json.decode(payload);
+      final String action = data['action'] as String? ?? '';
+      if (action.isNotEmpty) {
+        return 'action_${action}_${DateTime.now().millisecondsSinceEpoch ~/ 2000}';
+      }
       final String route = data['route'] as String? ?? '';
       final arguments = data['arguments'] != null ? json.encode(data['arguments']) : '';
 

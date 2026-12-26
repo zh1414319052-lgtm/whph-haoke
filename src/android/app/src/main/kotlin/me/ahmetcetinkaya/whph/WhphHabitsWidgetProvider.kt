@@ -123,6 +123,22 @@ class WhphHabitsWidgetProvider : AppWidgetProvider() {
         )
       views.setOnClickPendingIntent(R.id.habits_widget_header, pendingIntent)
 
+      // Set up quick-add '+' button click listener
+      val quickAddIntent =
+        Intent(context, MainActivity::class.java).apply {
+          action = Intent.ACTION_VIEW
+          data = Uri.parse("whph://widget?action=quick_add_habit")
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+      val quickAddPendingIntent =
+        PendingIntent.getActivity(
+          context,
+          20000 + appWidgetId,
+          quickAddIntent,
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+      views.setOnClickPendingIntent(R.id.habits_widget_add_button, quickAddPendingIntent)
+
       // Set up refresh button click listener
       val refreshIntent =
         Intent(context, WhphHabitsWidgetProvider::class.java).apply {

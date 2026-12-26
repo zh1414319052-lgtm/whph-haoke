@@ -11,11 +11,13 @@ class ReminderDialogResult {
   final bool hasReminder;
   final TimeOfDay? reminderTime;
   final List<int> reminderDays;
+  final List<TimeOfDay> extraReminderTimes;
 
   ReminderDialogResult({
     required this.hasReminder,
     this.reminderTime,
     required this.reminderDays,
+    this.extraReminderTimes = const [],
   });
 }
 
@@ -38,18 +40,28 @@ class HabitDialogHelper {
 
   HabitDialogHelper({required ITranslationService translationService}) : _translationService = translationService;
 
-  String getReminderSummaryText(GetHabitQueryResponse? habit) {
+  String getReminderSummaryText(
+    GetHabitQueryResponse? habit, {
+    List<TimeOfDay> extraReminderTimes = const [],
+  }) {
     if (habit == null || !habit.hasReminder) {
       return _translationService.translate(HabitTranslationKeys.noReminder);
     }
 
     String summary = "";
+    final allTimes = <TimeOfDay>[];
 
     if (habit.reminderTime != null) {
       final timeOfDay = habit.getReminderTimeOfDay();
       if (timeOfDay != null) {
-        summary += '${timeOfDay.hour.toString().padLeft(2, '0')}:${timeOfDay.minute.toString().padLeft(2, '0')}';
+        allTimes.add(timeOfDay);
       }
+    }
+    allTimes.addAll(extraReminderTimes);
+    if (allTimes.isNotEmpty) {
+      summary += allTimes
+          .map((t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}')
+          .join(', ');
     }
 
     final reminderDays = habit.getReminderDaysAsList();
@@ -65,7 +77,11 @@ class HabitDialogHelper {
     return summary;
   }
 
-  Future<ReminderDialogResult?> openReminderDialog(BuildContext context, GetHabitQueryResponse habit) async {
+  Future<ReminderDialogResult?> openReminderDialog(
+    BuildContext context,
+    GetHabitQueryResponse habit, {
+    List<TimeOfDay> extraReminderTimes = const [],
+  }) async {
     final now = DateTime.now();
     final bool isArchived =
         habit.archivedDate != null && DateTimeHelper.toLocalDateTime(habit.archivedDate!).isBefore(now);
@@ -79,6 +95,7 @@ class HabitDialogHelper {
         hasReminder: habit.hasReminder,
         reminderTime: habit.getReminderTimeOfDay(),
         reminderDays: habit.getReminderDaysAsList(),
+        extraReminderTimes: extraReminderTimes,
         translationService: _translationService,
       ),
     );
@@ -88,6 +105,7 @@ class HabitDialogHelper {
         hasReminder: result.hasReminder,
         reminderTime: result.reminderTime,
         reminderDays: result.reminderDays,
+        extraReminderTimes: result.extraReminderTimes,
       );
     }
     return null;

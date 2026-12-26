@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:whph/core/application/features/settings/commands/save_setting_command.dart';
 import 'package:whph/core/application/features/tags/models/tag_time_category.dart';
 import 'package:whph/core/application/features/tasks/models/task_sort_fields.dart';
+import 'package:whph/core/application/features/widget/services/widget_service/widget_service.dart';
 import 'package:whph/core/domain/features/settings/setting.dart';
 import 'package:whph/core/domain/shared/utils/logger.dart';
 import 'package:whph/main.dart';
+import 'package:whph/presentation/ui/features/calendar/components/productivity_review_dialog.dart';
 import 'package:whph/presentation/ui/features/habits/components/habit_list_options.dart';
 import 'package:whph/presentation/ui/features/habits/components/habits_list.dart';
 import 'package:whph/presentation/ui/features/habits/services/habits_service.dart';
@@ -17,8 +21,11 @@ import 'package:whph/presentation/ui/features/tags/components/tag_time_chart_opt
 import 'package:whph/presentation/ui/features/tags/constants/tag_translation_keys.dart';
 import 'package:whph/presentation/ui/features/tasks/components/task_add_button.dart';
 import 'package:whph/presentation/ui/features/tasks/components/task_add_floating_button.dart';
+import 'package:whph/presentation/ui/features/tasks/components/task_batch_and_quick_actions.dart';
 import 'package:whph/presentation/ui/features/tasks/components/task_list_options.dart';
 import 'package:whph/presentation/ui/features/tasks/components/tasks_list.dart';
+import 'package:whph/presentation/ui/features/tasks/services/tasks_service.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 import 'package:whph/presentation/ui/features/tasks/constants/task_defaults.dart';
 import 'package:whph/presentation/ui/features/tasks/constants/task_translation_keys.dart';
 import 'package:whph/presentation/ui/features/tasks/pages/marathon_page.dart';
@@ -63,7 +70,9 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   final _confettiAnimationService = container.resolve<IConfettiAnimationService>();
   final _themeService = container.resolve<IThemeService>();
   final _habitsService = container.resolve<HabitsService>();
+  final _tasksService = container.resolve<TasksService>();
   final _mediator = container.resolve<Mediator>();
+  final _taskBatchService = TaskBatchService();
 
   final Completer<void> _pageReadyCompleter = Completer<void>();
   int _loadedComponents = 0;
@@ -98,6 +107,11 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   SortConfig<HabitSortFields> _habitSortConfig = HabitDefaults.sorting;
   HabitListStyle _habitListStyle = HabitDefaults.defaultListStyle;
   bool _isThreeStateEnabled = false;
+  bool _hideNonReminderDayHabits = false;
+
+  // Overdue postpone banner state
+  int _overdueTaskCount = 0;
+  bool _isPostponingOverdue = false;
 
   // Time chart options state
   static const String _timeChartOptionsSettingKeySuffix = 'TODAY_PAGE';
@@ -133,7 +147,12 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     _updateDateCalculations();
     // Load habit settings
     _habitsService.onSettingsChanged.addListener(_loadHabitSettings);
+    _tasksService.onTaskCreated.addListener(_refreshOverdueTaskCount);
+    _tasksService.onTaskUpdated.addListener(_refreshOverdueTaskCount);
+    _tasksService.onTaskDeleted.addListener(_refreshOverdueTaskCount);
+    _tasksService.onTaskCompleted.addListener(_refreshOverdueTaskCount);
     _loadHabitSettings();
+    _refreshOverdueTaskCount();
     // Auto-start tour if multi-page tour is active
     _checkAndStartTour();
   }
@@ -165,12 +184,18 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
       final setting = await _mediator.send<GetSettingQuery, Setting?>(
         GetSettingQuery(key: SettingKeys.habitThreeStateEnabled),
       );
-      if (setting != null && setting.getValue<bool>() == true) {
-        if (mounted) {
-          setState(() {
-            _isThreeStateEnabled = true;
-          });
-        }
+      final hideNonReminderSetting = await _mediator.send<GetSettingQuery, Setting?>(
+        GetSettingQuery(key: SettingKeys.todayHideNonReminderDayHabits),
+      );
+      if (mounted) {
+        setState(() {
+          if (setting != null) {
+            _isThreeStateEnabled = setting.getValue<bool>();
+          }
+          if (hideNonReminderSetting != null) {
+            _hideNonReminderDayHabits = hideNonReminderSetting.getValue<bool>();
+          }
+        });
       }
     } catch (e, stackTrace) {
       Logger.error(
@@ -178,6 +203,69 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
         error: e,
         stackTrace: stackTrace,
       );
+    }
+  }
+
+  Future<void> _toggleHideNonReminderDayHabits(bool value) async {
+    setState(() {
+      _hideNonReminderDayHabits = value;
+    });
+    try {
+      await _mediator.send(SaveSettingCommand(
+        key: SettingKeys.todayHideNonReminderDayHabits,
+        value: value.toString(),
+        valueType: SettingValueType.bool,
+      ));
+    } catch (e, stackTrace) {
+      Logger.error('Failed to save todayHideNonReminderDayHabits setting', error: e, stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _refreshOverdueTaskCount() async {
+    try {
+      final overdue = await _taskBatchService.fetchOverdueIncompleteTasks();
+      if (mounted && _overdueTaskCount != overdue.length) {
+        setState(() {
+          _overdueTaskCount = overdue.length;
+        });
+      }
+    } catch (e, stackTrace) {
+      Logger.error('Failed to refresh overdue task count', error: e, stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _postponeAllOverdueToToday() async {
+    if (_isPostponingOverdue) return;
+    setState(() => _isPostponingOverdue = true);
+    try {
+      final movedCount = await _taskBatchService.postponeAllOverdueToToday();
+      if (Platform.isAndroid || Platform.isIOS) {
+        try {
+          await container.resolve<WidgetService>().updateWidget();
+        } catch (_) {}
+      }
+      if (mounted) {
+        setState(() {
+          _overdueTaskCount = 0;
+          _isPostponingOverdue = false;
+        });
+        if (movedCount > 0) {
+          final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                isZh ? '已将 $movedCount 项逾期任务顺延至今天' : 'Moved $movedCount overdue tasks to Today',
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+    } catch (e, stackTrace) {
+      Logger.error('Failed to postpone overdue tasks', error: e, stackTrace: stackTrace);
+      if (mounted) {
+        setState(() => _isPostponingOverdue = false);
+      }
     }
   }
 
@@ -368,6 +456,10 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _habitsService.onSettingsChanged.removeListener(_loadHabitSettings);
+    _tasksService.onTaskCreated.removeListener(_refreshOverdueTaskCount);
+    _tasksService.onTaskUpdated.removeListener(_refreshOverdueTaskCount);
+    _tasksService.onTaskDeleted.removeListener(_refreshOverdueTaskCount);
+    _tasksService.onTaskCompleted.removeListener(_refreshOverdueTaskCount);
     _calendarService?.reset();
     super.dispose();
   }
@@ -386,6 +478,14 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     return ResponsiveScaffoldLayout(
       title: _translationService.translate(CalendarTranslationKeys.todayTitle),
       appBarActions: [
+        IconButton(
+          icon: const Icon(Icons.insights_outlined),
+          onPressed: () => ProductivityReviewDialog.show(context),
+          color: _themeService.primaryColor,
+          tooltip: AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context))
+              ? '今日/本周复盘'
+              : 'Productivity Review',
+        ),
         IconButton(
           key: _marathonButtonKey,
           icon: const Icon(Icons.timer),
@@ -418,6 +518,8 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
                 selectedTagIds: _selectedTagFilter,
                 showNoTagsFilter: _showNoTagsFilter,
                 onFilterChange: _onMainListOptionChange,
+                hideNonReminderDayHabits: _hideNonReminderDayHabits,
+                onHideNonReminderDayHabitsChanged: _toggleHideNonReminderDayHabits,
               ),
             ),
             if (_mainListOptionSettingsLoaded) ...[
@@ -464,9 +566,10 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
               if (_habitListOptionSettingsLoaded)
                 HabitsList(
                   key: ValueKey(
-                    'habits_list_${_habitListStyle}_${_selectedTagFilter?.join(',') ?? 'noTags'}${_showNoTagsFilter ? 'none' : 'some'}_$_isThreeStateEnabled',
+                    'habits_list_${_habitListStyle}_${_selectedTagFilter?.join(',') ?? 'noTags'}${_showNoTagsFilter ? 'none' : 'some'}_${_isThreeStateEnabled}_$_hideNonReminderDayHabits',
                   ),
                   isThreeStateEnabled: _isThreeStateEnabled,
+                  hideNonReminderDayHabits: _hideNonReminderDayHabits,
                   pageSize: 5,
                   style: _habitListStyle,
                   filterByTags: _showNoTagsFilter ? [] : _selectedTagFilter,
@@ -549,6 +652,14 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
                 ),
               ),
               if (_taskListOptionSettingsLoaded) ...[
+                if (!_showCompletedTasks && _overdueTaskCount > 0)
+                  SliverToBoxAdapter(
+                    child: OverdueTasksBanner(
+                      overdueCount: _overdueTaskCount,
+                      isBusy: _isPostponingOverdue,
+                      onPostponeAll: _postponeAllOverdueToToday,
+                    ),
+                  ),
                 if (_viewMode == TaskViewMode.calendar && _calendarService != null)
                   SliverToBoxAdapter(
                     child: SizedBox(

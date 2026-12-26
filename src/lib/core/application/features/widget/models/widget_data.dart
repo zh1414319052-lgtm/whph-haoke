@@ -1,6 +1,15 @@
+import 'package:acore/acore.dart' show DateTimeHelper;
 import 'package:dart_json_mapper/dart_json_mapper.dart';
 import 'package:whph/core/application/features/habits/services/habit_day_state_resolver.dart';
 import 'package:whph/core/domain/features/habits/habit_type.dart';
+
+/// Attaches per-habit reminder time labels (e.g. "08:30") to a [WidgetData] instance
+/// without altering `@jsonSerializable` constructor metadata.
+final Expando<Map<String, String>> _widgetHabitReminderTimes = Expando<Map<String, String>>('widgetHabitReminderTimes');
+
+void attachWidgetHabitReminderTimes(WidgetData data, Map<String, String> reminderTimesByHabitId) {
+  _widgetHabitReminderTimes[data] = reminderTimesByHabitId;
+}
 
 @jsonSerializable
 class WidgetTaskData {
@@ -111,17 +120,37 @@ class WidgetData {
   });
 
   Map<String, dynamic> toJson() {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final reminderMap = _widgetHabitReminderTimes[this] ?? const <String, String>{};
+
     return {
-      'tasks': tasks
-          .map((t) => {
-                'id': t.id,
-                'title': t.title,
-                'isCompleted': t.isCompleted,
-                'plannedDate': t.plannedDate?.toIso8601String(),
-                'deadlineDate': t.deadlineDate?.toIso8601String(),
-              })
-          .toList(),
-      'habits': habits.map((habit) => habit.toJson()).toList(),
+      'tasks': tasks.map((t) {
+        final plannedLocal = t.plannedDate != null ? DateTimeHelper.toLocalDateTime(t.plannedDate!) : null;
+        final deadlineLocal = t.deadlineDate != null ? DateTimeHelper.toLocalDateTime(t.deadlineDate!) : null;
+        final isOverdue = !t.isCompleted &&
+            ((plannedLocal != null && plannedLocal.isBefore(todayStart)) ||
+                (deadlineLocal != null && deadlineLocal.isBefore(todayStart)));
+        final timeLabel = _formatTaskBadgeLabel(plannedLocal, deadlineLocal, todayStart, isOverdue);
+
+        return {
+          'id': t.id,
+          'title': t.title,
+          'isCompleted': t.isCompleted,
+          'plannedDate': t.plannedDate?.toIso8601String(),
+          'deadlineDate': t.deadlineDate?.toIso8601String(),
+          'timeLabel': timeLabel,
+          'isOverdue': isOverdue,
+        };
+      }).toList(),
+      'habits': habits.map((habit) {
+        final map = habit.toJson();
+        final reminder = reminderMap[habit.id];
+        if (reminder != null && reminder.isNotEmpty) {
+          map['reminderTime'] = reminder;
+        }
+        return map;
+      }).toList(),
       'lastUpdated': lastUpdated.toIso8601String(),
       'localizedStrings': {
         'tasksTitle': tasksTitle,
@@ -131,5 +160,36 @@ class WidgetData {
         'todayLabel': todayLabel,
       },
     };
+  }
+
+  static String _formatTaskBadgeLabel(
+    DateTime? plannedLocal,
+    DateTime? deadlineLocal,
+    DateTime todayStart,
+    bool isOverdue,
+  ) {
+    bool hasTime(DateTime d) => d.hour != 0 || d.minute != 0;
+    String hhmm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    String mmdd(DateTime d) => '${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+
+    if (isOverdue) {
+      final overdueDate = (plannedLocal != null && plannedLocal.isBefore(todayStart))
+          ? plannedLocal
+          : (deadlineLocal ?? plannedLocal);
+      if (overdueDate != null) {
+        return hasTime(overdueDate) ? '${mmdd(overdueDate)} ${hhmm(overdueDate)}' : mmdd(overdueDate);
+      }
+    }
+    if (plannedLocal != null && hasTime(plannedLocal)) {
+      return DateTimeHelper.isSameDay(plannedLocal, todayStart)
+          ? hhmm(plannedLocal)
+          : '${mmdd(plannedLocal)} ${hhmm(plannedLocal)}';
+    }
+    if (deadlineLocal != null && hasTime(deadlineLocal)) {
+      return DateTimeHelper.isSameDay(deadlineLocal, todayStart)
+          ? hhmm(deadlineLocal)
+          : '${mmdd(deadlineLocal)} ${hhmm(deadlineLocal)}';
+    }
+    return '';
   }
 }

@@ -12,13 +12,13 @@
   "upstreamRepo": "https://github.com/ahmet-cetinkaya/whph",
   "upstreamVersion": "0.24.4",
   "upstreamCommit": "bd26374fc6fa443a8e3feca0d1c691e27a12ca22",
-  "haokeVersion": "0.24.4-haoke.1",
-  "versionCode": 90,
+  "haokeVersion": "0.24.4-haoke.2",
+  "versionCode": 91,
   "license": "GPL-3.0-or-later",
   "isOpenSource": true,
   "isGpl": true,
   "clientUpdaterBuiltIn": false,
   "publicationDeferredByUser": true,
-  "userInstruction": "优化该软件",
-  "updatedAt": "2026-12-25T17:15:00+08:00"
+  "userInstruction": "全给我加入",
+  "updatedAt": "2026-12-26T10:15:00+08:00"
 }

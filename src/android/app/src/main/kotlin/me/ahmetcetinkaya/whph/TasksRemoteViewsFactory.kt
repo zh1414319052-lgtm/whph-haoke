@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Paint
 import android.net.Uri
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import es.antonborri.home_widget.HomeWidgetPlugin
@@ -53,8 +54,24 @@ class TasksRemoteViewsFactory(private val context: Context) :
       val taskId = task.optString("id", "")
       val title = task.optString("title", "Unknown task")
       val isCompleted = task.optBoolean("isCompleted", false)
+      val timeLabel = task.optString("timeLabel", "")
+      val isOverdue = task.optBoolean("isOverdue", false)
 
       views.setTextViewText(R.id.task_title, title)
+
+      if (timeLabel.isNotEmpty() && !isCompleted) {
+        views.setViewVisibility(R.id.task_time_badge, View.VISIBLE)
+        views.setTextViewText(R.id.task_time_badge, timeLabel)
+        val badgeColor =
+          if (isOverdue) {
+            context.getColor(R.color.error_color)
+          } else {
+            context.getColor(R.color.widget_text_secondary)
+          }
+        views.setTextColor(R.id.task_time_badge, badgeColor)
+      } else {
+        views.setViewVisibility(R.id.task_time_badge, View.GONE)
+      }
 
       // Apply strikethrough to completed tasks
       if (isCompleted) {

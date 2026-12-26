@@ -25,4 +25,6 @@
     <string name="notification_channel_habits_desc">每日习惯打卡提醒通知</string>
     <string name="notification_default_title">提醒</string>
     <string name="notification_default_body">您有一条提醒</string>
+    <string name="widget_add_task_desc">快速新建任务</string>
+    <string name="widget_add_habit_desc">快速新建习惯</string>
 </resources>

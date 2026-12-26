@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:whph/presentation/ui/features/settings/components/app_usage_cleanup_settings.dart';
 import 'package:whph/presentation/ui/features/settings/components/debug_logs_settings.dart';
 import 'package:whph/presentation/ui/features/settings/components/debug_section.dart';
 
@@ -41,6 +42,12 @@ class AdvancedSettingsDialog extends StatelessWidget {
               padding: const EdgeInsets.all(AppTheme.sizeLarge),
               children: [
                 const DebugLogsSettings(),
+
+                const SizedBox(height: AppTheme.sizeMedium),
+                const Divider(),
+
+                const SizedBox(height: AppTheme.sizeMedium),
+                const AppUsageCleanupSettings(),
 
                 const SizedBox(height: AppTheme.sizeMedium),
                 const Divider(),

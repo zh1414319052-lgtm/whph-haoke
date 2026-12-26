@@ -15,17 +15,22 @@ import 'package:whph/presentation/ui/shared/models/dropdown_option.dart';
 import 'package:whph/presentation/ui/shared/services/abstraction/i_translation_service.dart';
 import 'package:whph/presentation/ui/features/tags/constants/tag_ui_constants.dart';
 import 'package:whph/presentation/ui/features/calendar/models/today_page_list_option_settings.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 
 class TodayPageListOptions extends PersistentListOptionsBase {
   final List<String>? selectedTagIds;
   final bool showNoTagsFilter;
   final Function(List<String>?, bool)? onFilterChange;
+  final bool hideNonReminderDayHabits;
+  final ValueChanged<bool>? onHideNonReminderDayHabitsChanged;
 
   const TodayPageListOptions({
     super.key,
     this.selectedTagIds,
     this.showNoTagsFilter = false,
     this.onFilterChange,
+    this.hideNonReminderDayHabits = false,
+    this.onHideNonReminderDayHabitsChanged,
     super.onSettingsLoaded,
     super.showSaveButton = true,
     super.hasUnsavedChanges = false,
@@ -188,6 +193,27 @@ class _TodayPageListOptionsState extends PersistentListOptionsBaseState<TodayPag
                       : [],
                   showLength: true,
                 ),
+                if (widget.onHideNonReminderDayHabitsChanged != null) ...[
+                  const SizedBox(width: AppTheme.sizeXSmall),
+                  FilterChip(
+                    avatar: Icon(
+                      Icons.notifications_active_outlined,
+                      size: 16,
+                      color: widget.hideNonReminderDayHabits
+                          ? Theme.of(context).colorScheme.onSecondaryContainer
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    label: Text(
+                      AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context))
+                          ? '仅今日提醒习惯'
+                          : 'Reminder days only',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    selected: widget.hideNonReminderDayHabits,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (value) => widget.onHideNonReminderDayHabitsChanged?.call(value),
+                  ),
+                ],
                 if (widget.showSaveButton)
                   SaveButton(
                     hasUnsavedChanges: hasUnsavedChanges,

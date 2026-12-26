@@ -22,6 +22,9 @@ import 'package:whph/presentation/ui/shared/utils/tag_display_utils.dart';
 import 'package:acore/acore.dart';
 import 'package:whph/presentation/ui/shared/extensions/widget_extensions.dart';
 import 'package:whph/presentation/ui/features/tasks/components/schedule_button.dart';
+import 'package:whph/presentation/ui/features/tasks/components/task_date_picker_dialog.dart';
+import 'package:whph/presentation/ui/features/tasks/services/tasks_service.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 import 'package:whph/core/application/features/tasks/services/abstraction/i_task_recurrence_service.dart';
 import 'package:whph/core/application/features/tasks/utils/task_date_time_normalizer.dart';
 import 'package:flutter/widgets.dart' as widgets;
@@ -47,6 +50,10 @@ class TaskCard extends StatelessWidget {
   final VoidCallback onOpenDetails;
   final void Function(String taskId)? onCompleted;
   final VoidCallback? onScheduled;
+  final bool isSelectionMode;
+  final bool isSelected;
+  final VoidCallback? onToggleSelect;
+  final VoidCallback? onLongPress;
 
   TaskCard({
     super.key,
@@ -61,6 +68,10 @@ class TaskCard extends StatelessWidget {
     this.isCustomOrder = false,
     this.enableSwipeToComplete = true,
     this.canSwipeToComplete = false,
+    this.isSelectionMode = false,
+    this.isSelected = false,
+    this.onToggleSelect,
+    this.onLongPress,
   });
 
   Future<void> _handleSchedule(BuildContext context, DateTime date) async {
@@ -98,6 +109,7 @@ class TaskCard extends StatelessWidget {
 
       await _mediator.send(command);
 
+      container.resolve<TasksService>().notifyTaskUpdated(task.id);
       onScheduled?.call();
     } catch (e, stackTrace) {
       Logger.error(
@@ -128,14 +140,101 @@ class TaskCard extends StatelessWidget {
     }
   }
 
+  Future<void> _handleDirectDateTap(BuildContext context, {required bool isDeadline}) async {
+    try {
+      final task = await _mediator.send<GetTaskQuery, GetTaskQueryResponse>(GetTaskQuery(id: taskItem.id));
+      if (!context.mounted) return;
+      final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+      final initialDate = isDeadline ? task.deadlineDate : task.plannedDate;
+      final initialReminder = isDeadline ? task.deadlineDateReminderTime : task.plannedDateReminderTime;
+      final initialOffset = isDeadline ? task.deadlineDateReminderCustomOffset : task.plannedDateReminderCustomOffset;
+
+      final result = await TaskDatePickerDialog.showWithReminder(
+        context: context,
+        config: TaskDatePickerConfig(
+          initialDate: initialDate != null ? DateTimeHelper.toLocalDateTime(initialDate) : DateTime.now(),
+          titleText: isDeadline
+              ? (isZh ? '修改截止日期' : 'Edit Deadline Date')
+              : (isZh ? '修改计划日期' : 'Edit Planned Date'),
+          showTime: true,
+          showQuickRanges: true,
+          initialReminderTime: initialReminder,
+          initialReminderCustomOffset: initialOffset,
+          translationService: _translationService,
+        ),
+      );
+      if (result == null || result.wasCancelled) return;
+
+      final selectedUtc = result.selectedDate != null ? DateTimeHelper.toUtcDateTime(result.selectedDate!) : null;
+      await _mediator.send(SaveTaskCommand(
+        id: task.id,
+        title: task.title,
+        priority: task.priority,
+        plannedDate: isDeadline ? task.plannedDate : selectedUtc,
+        deadlineDate: isDeadline ? selectedUtc : task.deadlineDate,
+        estimatedTime: task.estimatedTime,
+        completedAt: task.completedAt,
+        description: task.description,
+        parentTaskId: task.parentTaskId,
+        order: task.order,
+        plannedDateReminderTime: isDeadline ? task.plannedDateReminderTime : (result.reminderTime ?? task.plannedDateReminderTime),
+        plannedDateReminderCustomOffset:
+            isDeadline ? task.plannedDateReminderCustomOffset : (result.reminderCustomOffset ?? task.plannedDateReminderCustomOffset),
+        deadlineDateReminderTime: isDeadline ? (result.reminderTime ?? task.deadlineDateReminderTime) : task.deadlineDateReminderTime,
+        deadlineDateReminderCustomOffset:
+            isDeadline ? (result.reminderCustomOffset ?? task.deadlineDateReminderCustomOffset) : task.deadlineDateReminderCustomOffset,
+        recurrenceType: task.recurrenceType,
+        recurrenceInterval: task.recurrenceInterval,
+        recurrenceDays: _recurrenceService.getRecurrenceDays(task),
+        recurrenceStartDate: task.recurrenceStartDate,
+        recurrenceEndDate: task.recurrenceEndDate,
+        recurrenceCount: task.recurrenceCount,
+        recurrenceParentId: task.recurrenceParentId,
+        recurrenceConfiguration: task.recurrenceConfiguration,
+      ));
+      container.resolve<TasksService>().notifyTaskUpdated(task.id);
+      onScheduled?.call();
+    } catch (e, stackTrace) {
+      Logger.error('Failed to edit task date ${taskItem.id}', error: e, stackTrace: stackTrace);
+      if (context.mounted) {
+        if (e is BusinessException) {
+          OverlayNotificationHelper.showError(
+            context: context,
+            message: _translationService.translate(TaskTranslationKeys.deadlineCannotBeBeforePlanned),
+          );
+        } else {
+          ErrorHelper.showUnexpectedError(
+            context,
+            e,
+            stackTrace,
+            message: _translationService.translate(SharedTranslationKeys.unexpectedError),
+          );
+        }
+      }
+    }
+  }
+
+  bool get _isAlreadyPlannedForToday {
+    if (taskItem.plannedDate == null) return false;
+    final localPlanned = DateTimeHelper.toLocalDateTime(taskItem.plannedDate!);
+    return DateTimeHelper.isSameDay(localPlanned, DateTime.now());
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasCurrentReminder = _hasReminder;
+    final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+    final colorScheme = Theme.of(context).colorScheme;
 
     final cardContent = DecoratedBox(
       decoration: BoxDecoration(
-        color: transparent ? Colors.transparent : AppTheme.surface1,
+        color: isSelectionMode && isSelected
+            ? colorScheme.primary.withValues(alpha: 0.14)
+            : (transparent ? Colors.transparent : AppTheme.surface1),
         borderRadius: BorderRadius.circular(AppTheme.sizeMedium),
+        border: isSelectionMode && isSelected
+            ? Border.all(color: colorScheme.primary.withValues(alpha: 0.65), width: 1.2)
+            : null,
       ),
       child: Material(
         color: Colors.transparent,
@@ -149,67 +248,101 @@ class TaskCard extends StatelessWidget {
           ),
           visualDensity: isDense ? VisualDensity.compact : VisualDensity.standard,
           dense: isDense,
-          onTap: onOpenDetails,
-          leading: StatusAwareCompleteButton(
-            taskId: taskItem.id,
-            isCompleted: taskItem.isCompleted,
-            statusId: taskItem.statusId,
-            priority: taskItem.priority,
-            onToggleCompleted: null,
-            subTasksCompletionPercentage: taskItem.subTasksCompletionPercentage,
-            size: isDense ? AppTheme.iconSizeSmall : AppTheme.iconSizeMedium,
-          ),
+          onTap: isSelectionMode ? onToggleSelect : onOpenDetails,
+          onLongPress: onLongPress,
+          leading: isSelectionMode
+              ? Checkbox(
+                  value: isSelected,
+                  onChanged: (_) => onToggleSelect?.call(),
+                  visualDensity: VisualDensity.compact,
+                )
+              : StatusAwareCompleteButton(
+                  taskId: taskItem.id,
+                  isCompleted: taskItem.isCompleted,
+                  statusId: taskItem.statusId,
+                  priority: taskItem.priority,
+                  onToggleCompleted: null,
+                  subTasksCompletionPercentage: taskItem.subTasksCompletionPercentage,
+                  size: isDense ? AppTheme.iconSizeSmall : AppTheme.iconSizeMedium,
+                ),
           title: _buildTitleAndMetadata(context),
           contentPadding: EdgeInsets.only(
             left: AppTheme.sizeMedium,
             right: isCustomOrder ? AppTheme.sizeMedium : AppTheme.size2XSmall,
           ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Reminder icon
-              if (hasCurrentReminder)
-                Icon(
-                  Icons.notifications,
-                  size: isDense ? AppTheme.iconSizeSmall : AppTheme.iconSizeMedium,
-                  color: Theme.of(context).colorScheme.primary,
-                ).wrapWithTooltip(
-                  enabled: hasCurrentReminder,
-                  message: _getReminderTooltip(),
+          trailing: isSelectionMode
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Reminder icon
+                    if (hasCurrentReminder)
+                      Icon(
+                        Icons.notifications,
+                        size: isDense ? AppTheme.iconSizeSmall : AppTheme.iconSizeMedium,
+                        color: Theme.of(context).colorScheme.primary,
+                      ).wrapWithTooltip(
+                        enabled: hasCurrentReminder,
+                        message: _getReminderTooltip(),
+                      ),
+                    // Quick one-tap "Add to Today" button for tasks not yet scheduled today
+                    if (showScheduleButton && !taskItem.isCompleted && !_isAlreadyPlannedForToday)
+                      IconButton(
+                        icon: Icon(
+                          Icons.wb_sunny_outlined,
+                          size: isDense ? AppTheme.iconSizeSmall : AppTheme.iconSizeMedium,
+                          color: Colors.orange,
+                        ),
+                        tooltip: isZh ? '加入今天' : 'Add to Today',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        padding: const EdgeInsets.all(4),
+                        onPressed: () async {
+                          await _handleSchedule(context, DateTime.now());
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(isZh ? '已加入今天清单' : 'Added to Today'),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    // Schedule button
+                    if (showScheduleButton)
+                      ScheduleButton(
+                        translationService: _translationService,
+                        onScheduleSelected: (date) => _handleSchedule(context, date),
+                        isDense: isDense,
+                        currentPlannedDate: taskItem.plannedDate,
+                      ),
+                    if (trailingButtons != null)
+                      ...trailingButtons!.map((widget) {
+                        if (widget is IconButton) {
+                          return IconButton(
+                            icon: widget.icon,
+                            onPressed: widget.onPressed,
+                            color: widget.color,
+                            tooltip: widget.tooltip,
+                          );
+                        }
+                        return widget;
+                      }),
+                  ],
                 ),
-              // Schedule button
-              if (showScheduleButton)
-                ScheduleButton(
-                  translationService: _translationService,
-                  onScheduleSelected: (date) => _handleSchedule(context, date),
-                  isDense: isDense,
-                  currentPlannedDate: taskItem.plannedDate,
-                ),
-              if (trailingButtons != null)
-                ...trailingButtons!.map((widget) {
-                  if (widget is IconButton) {
-                    return IconButton(
-                      icon: widget.icon,
-                      onPressed: widget.onPressed,
-                      color: widget.color,
-                      tooltip: widget.tooltip,
-                    );
-                  }
-                  return widget;
-                }),
-            ],
-          ),
         ),
       ),
     );
 
     // Only enable swipe to complete when:
+    //   - not in multi-select mode
     //   - the host explicitly enabled it
     //   - the running platform is mobile (swipes conflict with mouse scrolling on desktop)
     //   - the task is open and a completion callback exists
     // Tests opt into desktop swipes by passing canSwipeToComplete: true.
     final swipesAvailable = canSwipeToComplete || PlatformUtils.isMobile;
-    if (enableSwipeToComplete && swipesAvailable && !taskItem.isCompleted && onCompleted != null) {
+    if (!isSelectionMode && enableSwipeToComplete && swipesAvailable && !taskItem.isCompleted && onCompleted != null) {
       return Dismissible(
         key: Key('task_${taskItem.id}'),
         direction: DismissDirection.startToEnd,
@@ -334,24 +467,48 @@ class TaskCard extends StatelessWidget {
   List<Widget> _buildDateTimeElements(BuildContext context) {
     final List<Widget> elements = [];
 
-    // Planned date
+    // Planned date (tappable to open date picker directly)
     if (taskItem.plannedDate != null) {
-      elements.add(Label.single(
+      final plannedLabel = Label.single(
         icon: Icons.event,
         text: _formatDate(taskItem.plannedDate!, context),
         color: _getDateColor(taskItem.plannedDate!),
         mini: isDense,
-      ));
+      );
+      elements.add(
+        isSelectionMode
+            ? plannedLabel
+            : InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => _handleDirectDateTap(context, isDeadline: false),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  child: plannedLabel,
+                ),
+              ),
+      );
     }
 
-    // Deadline date
+    // Deadline date (tappable to open date picker directly)
     if (taskItem.deadlineDate != null) {
-      elements.add(Label.single(
+      final deadlineLabel = Label.single(
         icon: Icons.event_available,
         text: _formatDate(taskItem.deadlineDate!, context),
         color: _getDateColor(taskItem.deadlineDate!),
         mini: isDense,
-      ));
+      );
+      elements.add(
+        isSelectionMode
+            ? deadlineLabel
+            : InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => _handleDirectDateTap(context, isDeadline: true),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  child: deadlineLabel,
+                ),
+              ),
+      );
     }
 
     return elements;

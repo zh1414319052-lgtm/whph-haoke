@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mediatr/mediatr.dart';
 import 'package:whph/core/domain/shared/utils/logger.dart';
+import 'package:whph/core/application/features/habits/commands/save_habit_command.dart';
 import 'package:whph/core/application/features/habits/models/habit_sort_fields.dart';
 import 'package:whph/main.dart';
 import 'package:whph/presentation/ui/features/habits/components/habit_add_button.dart';
 import 'package:whph/presentation/ui/features/habits/components/habit_list_options.dart';
+import 'package:whph/presentation/ui/features/habits/components/habits_annual_heatmap_dialog.dart';
 import 'package:whph/presentation/ui/features/habits/components/habits_list.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 import 'package:whph/presentation/ui/shared/enums/pagination_mode.dart';
 import 'package:whph/presentation/ui/features/habits/models/habit_list_style.dart';
 import 'package:whph/presentation/ui/features/habits/constants/habit_defaults.dart';
@@ -103,6 +106,7 @@ class _HabitsPageState extends State<HabitsPage> {
   String? _searchQuery;
   SortConfig<HabitSortFields> _sortConfig = HabitDefaults.sorting;
   String? _handledHabitId;
+  bool _handledQuickAddHabit = false;
   bool _isHabitListVisible = false;
   bool _isHabitDataLoaded = false;
   final HabitListStyle _habitListStyle = HabitListStyle.calendar;
@@ -224,7 +228,22 @@ class _HabitsPageState extends State<HabitsPage> {
     super.didChangeDependencies();
 
     final args = ModalRoute.of(context)?.settings.arguments;
-    if (args is Map<String, dynamic> && (args.containsKey('habitId'))) {
+    if (args is Map<String, dynamic> && args['quickAddHabit'] == true && !_handledQuickAddHabit) {
+      _handledQuickAddHabit = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        try {
+          final response = await container.resolve<Mediator>().send<SaveHabitCommand, SaveHabitCommandResponse>(
+                SaveHabitCommand(name: '', description: ''),
+              );
+          if (mounted) {
+            await _openDetails(response.id, context);
+          }
+        } catch (e, st) {
+          Logger.error('HabitsPage: Failed to quick-create habit from widget', error: e, stackTrace: st);
+        }
+      });
+    } else if (args is Map<String, dynamic> && (args.containsKey('habitId'))) {
       final habitId = args['habitId'] as String;
 
       if (_handledHabitId != habitId) {
@@ -281,6 +300,14 @@ class _HabitsPageState extends State<HabitsPage> {
     return ResponsiveScaffoldLayout(
       title: _translationService.translate(HabitTranslationKeys.pageTitle),
       appBarActions: [
+        IconButton(
+          icon: const Icon(Icons.grid_view_rounded),
+          color: _themeService.primaryColor,
+          tooltip: AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context))
+              ? '全习惯热力图'
+              : 'Habits Annual Heatmap',
+          onPressed: () => HabitsAnnualHeatmapDialog.show(context),
+        ),
         HabitAddButton(
           key: _addHabitButtonKey,
           onHabitCreated: (String habitId) {

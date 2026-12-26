@@ -267,16 +267,16 @@ class TaskQueryBuilder {
 
       if (areParentAndSubTasksIncluded) {
         return (
-          condition: '''(task_table.title LIKE ? OR
-              EXISTS(SELECT 1 FROM task_table subtask WHERE subtask.parent_task_id = task_table.id AND subtask.title LIKE ?) OR
-              EXISTS(SELECT 1 FROM task_table parent WHERE parent.id = task_table.parent_task_id AND parent.title LIKE ?))''',
-          variables: [searchVar, searchVar, searchVar],
+          condition: '''(task_table.title LIKE ? OR COALESCE(task_table.description, '') LIKE ? OR
+              EXISTS(SELECT 1 FROM task_table subtask WHERE subtask.parent_task_id = task_table.id AND (subtask.title LIKE ? OR COALESCE(subtask.description, '') LIKE ?)) OR
+              EXISTS(SELECT 1 FROM task_table parent WHERE parent.id = task_table.parent_task_id AND (parent.title LIKE ? OR COALESCE(parent.description, '') LIKE ?)))''',
+          variables: [searchVar, searchVar, searchVar, searchVar, searchVar, searchVar],
         );
       }
 
       return (
-        condition: 'task_table.title LIKE ?',
-        variables: [searchVar],
+        condition: "(task_table.title LIKE ? OR COALESCE(task_table.description, '') LIKE ?)",
+        variables: [searchVar, searchVar],
       );
     }
     return (condition: '1=1', variables: <Variable>[]);

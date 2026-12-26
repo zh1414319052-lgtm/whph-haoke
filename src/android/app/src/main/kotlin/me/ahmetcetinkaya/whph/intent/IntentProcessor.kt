@@ -64,6 +64,16 @@ class IntentProcessor(
       Log.d(TAG, "Widget click URI: $uri")
 
       if (uri.scheme == "whph" && uri.host == "widget") {
+        val widgetAction = uri.getQueryParameter("action")
+        if (widgetAction == "quick_add_task" || widgetAction == "quick_add_habit") {
+          val quickPayload = """{"action":"$widgetAction"}"""
+          Log.d(TAG, "Routing widget quick-add action via payload channel: $quickPayload")
+          notificationMethodHandler.setInitialNotificationPayload(quickPayload)
+          if (flutterEngine != null) {
+            notifyFlutterOfPayload(quickPayload, flutterEngine.dartExecutor.binaryMessenger)
+          }
+          return
+        }
         Log.d(TAG, "Valid widget click URI detected")
         handleWidgetClick(uri)
         return // Don't process as notification

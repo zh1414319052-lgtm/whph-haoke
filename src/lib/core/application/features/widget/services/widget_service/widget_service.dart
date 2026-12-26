@@ -146,7 +146,10 @@ class WidgetService {
         final action = uri.queryParameters['action'];
         final itemId = uri.queryParameters['itemId'];
 
-        if (action != null && itemId != null) {
+        if (action == 'quick_add_task' || action == 'quick_add_habit') {
+          // Handled via IntentProcessor -> NotificationPayloadService in MainActivity
+          return;
+        } else if (action != null && itemId != null) {
           handleWidgetClick(action, itemId);
         } else {
           Logger.error('Missing action or itemId in widget click URI');

@@ -25,4 +25,6 @@
     <string name="notification_channel_habits_desc">Notifications for habit reminders</string>
     <string name="notification_default_title">Reminder</string>
     <string name="notification_default_body">You have a reminder</string>
+    <string name="widget_add_task_desc">Quick add task</string>
+    <string name="widget_add_habit_desc">Quick add habit</string>
 </resources>

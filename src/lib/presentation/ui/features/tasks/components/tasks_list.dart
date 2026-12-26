@@ -96,6 +96,12 @@ class TaskList extends StatefulWidget implements IPaginatedWidget {
   /// Callback when add button in a group/column header is clicked
   final void Function(String groupKey)? onAddToGroup;
 
+  // Multi-select batch mode support
+  final bool isSelectionMode;
+  final Set<String> selectedTaskIds;
+  final void Function(TaskListItem task)? onToggleTaskSelection;
+  final void Function(TaskListItem task)? onTaskLongPress;
+
   const TaskList({
     super.key,
     this.pageSize = 10,
@@ -135,6 +141,10 @@ class TaskList extends StatefulWidget implements IPaginatedWidget {
     this.paginationMode = PaginationMode.loadMore,
     this.onCardMovedAcrossColumns,
     this.onAddToGroup,
+    this.isSelectionMode = false,
+    this.selectedTaskIds = const {},
+    this.onToggleTaskSelection,
+    this.onTaskLongPress,
   });
 
   @override
@@ -147,6 +157,9 @@ class TaskListState extends State<TaskList> with PaginationMixin<TaskList>, List
   final _tasksService = container.resolve<TasksService>();
   final _recurrenceService = container.resolve<ITaskRecurrenceService>();
   GetListTasksQueryResponse? _tasks;
+
+  /// Currently loaded task items (for batch select-all operations).
+  List<TaskListItem> get loadedTasks => _tasks?.items ?? const [];
   final ScrollController _scrollController = ScrollController();
   Timer? _refreshDebounce;
   bool _pendingRefresh = false;
@@ -1355,6 +1368,12 @@ class TaskListState extends State<TaskList> with PaginationMixin<TaskList>, List
                           transparent: widget.transparentCards,
                           trailingButtons: trailingButtons.isNotEmpty ? trailingButtons : null,
                           isDense: isDense,
+                          isSelectionMode: widget.isSelectionMode,
+                          isSelected: widget.selectedTaskIds.contains(task.id),
+                          onToggleSelect: widget.onToggleTaskSelection != null
+                              ? () => widget.onToggleTaskSelection!(task)
+                              : null,
+                          onLongPress: widget.onTaskLongPress != null ? () => widget.onTaskLongPress!(task) : null,
                         );
 
                         return Padding(
@@ -1400,6 +1419,12 @@ class TaskListState extends State<TaskList> with PaginationMixin<TaskList>, List
                               transparent: widget.transparentCards,
                               trailingButtons: trailingButtons.isNotEmpty ? trailingButtons : null,
                               isDense: AppThemeHelper.isScreenSmallerThan(context, AppTheme.screenMedium),
+                              isSelectionMode: widget.isSelectionMode,
+                              isSelected: widget.selectedTaskIds.contains(task.id),
+                              onToggleSelect: widget.onToggleTaskSelection != null
+                                  ? () => widget.onToggleTaskSelection!(task)
+                                  : null,
+                              onLongPress: widget.onTaskLongPress != null ? () => widget.onTaskLongPress!(task) : null,
                             ));
                       },
                     )
@@ -1517,6 +1542,10 @@ class TaskListState extends State<TaskList> with PaginationMixin<TaskList>, List
         trailingButtons: trailingButtons.isNotEmpty ? trailingButtons : null,
         isDense: AppThemeHelper.isScreenSmallerThan(context, AppTheme.screenMedium),
         isCustomOrder: _isCustomOrderActive,
+        isSelectionMode: widget.isSelectionMode,
+        isSelected: widget.selectedTaskIds.contains(task.id),
+        onToggleSelect: widget.onToggleTaskSelection != null ? () => widget.onToggleTaskSelection!(task) : null,
+        onLongPress: widget.onTaskLongPress != null ? () => widget.onTaskLongPress!(task) : null,
       );
 
       return Padding(

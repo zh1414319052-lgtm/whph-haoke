@@ -25,6 +25,7 @@ class GetListHabitsQuery implements IRequest<GetListHabitsQueryResponse> {
   String? search;
   bool ignoreArchivedTagVisibility;
   DateTime? excludeCompletedForDate;
+  bool hideNonReminderDayHabits;
   SortOption<HabitSortFields>? groupBy;
   List<String>? customTagSortOrder;
 
@@ -40,6 +41,7 @@ class GetListHabitsQuery implements IRequest<GetListHabitsQueryResponse> {
     this.search,
     this.ignoreArchivedTagVisibility = false,
     this.excludeCompletedForDate,
+    this.hideNonReminderDayHabits = false,
     this.groupBy,
     this.customTagSortOrder,
   });
@@ -208,6 +210,19 @@ class GetListHabitsQueryHandler implements IRequestHandler<GetListHabitsQuery, G
         startDate,
         todayEnd,
       ]);
+    }
+
+    // Filter out habits that have explicit reminder days set when today is not one of them
+    if (request.hideNonReminderDayHabits) {
+      final targetDate = request.excludeCompletedForDate ?? DateTime.now();
+      final weekday = targetDate.weekday; // 1=Mon .. 7=Sun
+      conditions.add('''(
+        habit_table.has_reminder = 0
+        OR habit_table.reminder_days IS NULL
+        OR TRIM(habit_table.reminder_days) = ''
+        OR (',' || REPLACE(habit_table.reminder_days, ' ', '') || ',') LIKE ?
+      )''');
+      variables.add('%,$weekday,%');
     }
 
     if (request.filterNoTags) {

@@ -7,7 +7,9 @@ import 'package:whph/core/domain/shared/utils/logger.dart';
 import 'package:whph/infrastructure/android/constants/android_app_constants.dart';
 import 'package:whph/infrastructure/shared/features/wakelock/abstractions/i_wakelock_service.dart';
 import 'package:whph/main.dart';
+import 'package:whph/presentation/ui/features/tasks/components/timer/ambient_sound_service.dart';
 import 'package:whph/presentation/ui/features/tasks/components/timer/timer_controller.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 import 'package:whph/presentation/ui/features/tasks/components/timer/timer_sound_helper.dart';
 import 'package:whph/presentation/ui/features/tasks/components/timer/timer_system_tray_helper.dart';
 import 'package:whph/presentation/ui/features/tasks/components/timer/timer_ui_helpers.dart';
@@ -58,6 +60,7 @@ class _AppTimerState extends State<AppTimer> {
   late final IWakelockService _wakelockService;
   late final INotificationService _notificationService;
   late final ITranslationService _translationService;
+  late final AmbientSoundService _ambientSoundService;
   StreamSubscription<String>? _actionSubscription;
 
   @override
@@ -65,6 +68,7 @@ class _AppTimerState extends State<AppTimer> {
     super.initState();
     _initializeServices();
     _controller.initializeSettings();
+    unawaited(_ambientSoundService.initialize());
 
     // Setup action stream for background notification buttons
     NotificationPayloadService.setupActionStream();
@@ -115,6 +119,7 @@ class _AppTimerState extends State<AppTimer> {
       selectedTaskId: widget.selectedTaskId,
     );
     _soundHelper = TimerSoundHelper(soundManagerService: soundManagerService);
+    _ambientSoundService = AmbientSoundService(mediator: mediator);
     _systemTrayHelper = TimerSystemTrayHelper(
       systemTrayService: systemTrayService,
       translationService: _translationService,
@@ -162,11 +167,18 @@ class _AppTimerState extends State<AppTimer> {
     if (_controller.keepScreenAwake) {
       _wakelockService.enable();
     }
+
+    if (_ambientSoundService.syncWithTimer && _ambientSoundService.selectedType != AmbientSoundType.off) {
+      unawaited(_ambientSoundService.start());
+    }
   }
 
   Future<void> _handleTimerStopped(Duration elapsed) async {
     _soundHelper.stopTicking();
     _soundHelper.stopAll();
+    if (_ambientSoundService.syncWithTimer) {
+      unawaited(_ambientSoundService.stop());
+    }
     _soundHelper.playControlSound();
     _wakelockService.disable();
     await _systemTrayHelper.resetIcon();
@@ -249,6 +261,7 @@ class _AppTimerState extends State<AppTimer> {
   void dispose() {
     _actionSubscription?.cancel();
     _soundHelper.dispose();
+    _ambientSoundService.dispose();
     _wakelockService.disable();
 
     if (_systemTrayHelper.isTimerMenuAdded) {
@@ -415,6 +428,32 @@ class _AppTimerState extends State<AppTimer> {
                     iconSize: buttonSize,
                     icon: Icon(SharedUiConstants.settingsIcon),
                     onPressed: _showSettingsModal,
+                  ),
+                if (!widget.isMiniLayout)
+                  ListenableBuilder(
+                    listenable: _ambientSoundService,
+                    builder: (context, _) {
+                      final isZh = AppLocaleResolver.isChineseLanguageCode(
+                        _translationService.getCurrentLanguage(context),
+                      );
+                      final isAmbientOn = _ambientSoundService.isPlaying ||
+                          _ambientSoundService.selectedType != AmbientSoundType.off;
+                      return IconButton(
+                        iconSize: isActive ? AppTheme.iconSizeMedium : buttonSize,
+                        icon: Icon(
+                          _ambientSoundService.isPlaying
+                              ? Icons.graphic_eq_rounded
+                              : Icons.headphones_outlined,
+                          color: isAmbientOn ? Theme.of(context).colorScheme.primary : null,
+                        ),
+                        tooltip: isZh ? '专注白噪音' : 'Ambient Sound',
+                        onPressed: () => AmbientSoundService.showControlSheet(
+                          context: context,
+                          service: _ambientSoundService,
+                          isTimerRunning: _controller.isRunning,
+                        ),
+                      );
+                    },
                   ),
                 AnimatedDefaultTextStyle(
                   textAlign: TextAlign.center,

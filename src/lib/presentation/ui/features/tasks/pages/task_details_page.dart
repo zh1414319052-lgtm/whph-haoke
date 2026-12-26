@@ -27,6 +27,8 @@ import 'package:whph/presentation/ui/shared/components/section_header.dart';
 import 'package:whph/core/application/features/tasks/commands/complete_task_command.dart';
 import 'package:whph/core/domain/shared/constants/task_error_ids.dart';
 import 'package:whph/presentation/ui/features/tasks/utils/task_group_creation_handler.dart';
+import 'package:whph/presentation/ui/features/tasks/components/task_batch_and_quick_actions.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 
 class TaskDetailsPage extends StatefulWidget {
   static const String route = '/tasks/details';
@@ -50,6 +52,7 @@ class TaskDetailsPage extends StatefulWidget {
 }
 
 class _TaskDetailsPageState extends State<TaskDetailsPage> with AutomaticKeepAliveClientMixin {
+  String? _parentTaskId;
   bool _showCompletedTasks = false;
   double? _subTasksCompletionPercentage;
   Timer? _completedTasksHideTimer;
@@ -99,6 +102,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> with AutomaticKeepAli
           );
       if (mounted) {
         setState(() {
+          _parentTaskId = response.parentTaskId;
           _subTasksCompletionPercentage = response.subTasksCompletionPercentage;
         });
       }
@@ -302,11 +306,42 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> with AutomaticKeepAli
     super.dispose();
   }
 
+  Future<void> _handleConvertToSubtask() async {
+    final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+    final selected = await ParentTaskPickerDialog.show(
+      context,
+      currentTaskId: widget.taskId,
+      currentParentTaskId: _parentTaskId,
+    );
+    if (selected == null || !mounted) return;
+
+    final String? targetParentId = selected == ParentTaskPickerDialog.clearParentSentinel ? null : selected;
+    final ok = await TaskBatchService().setTaskParent(widget.taskId, targetParentId);
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isZh ? '不能将任务设为自身或子任务的下级' : 'Cannot create a circular parent/subtask link')),
+      );
+      return;
+    }
+    setState(() => _parentTaskId = targetParentId);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          targetParentId == null
+              ? (isZh ? '已移为顶级任务' : 'Moved to top-level task')
+              : (isZh ? '已设为选定任务的子任务' : 'Converted to subtask'),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
 
     const String subTaskFilterOptionsSettingKeySuffix = 'TASK_DETAILS_PAGE_SUBTASKS';
+    final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
 
     return Scaffold(
       appBar: AppBar(
@@ -318,6 +353,14 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> with AutomaticKeepAli
               )
             : null,
         actions: [
+          IconButton(
+            icon: Icon(_parentTaskId != null ? Icons.account_tree : Icons.subdirectory_arrow_right),
+            tooltip: _parentTaskId != null
+                ? (isZh ? '调整父任务 / 移为顶级' : 'Change Parent / Move to Top-Level')
+                : (isZh ? '设为子任务' : 'Convert to Subtask'),
+            color: _themeService.primaryColor,
+            onPressed: _handleConvertToSubtask,
+          ),
           TaskDeleteButton(
             taskId: widget.taskId,
             onDeleteSuccess: _onTaskDeleteSuccess,

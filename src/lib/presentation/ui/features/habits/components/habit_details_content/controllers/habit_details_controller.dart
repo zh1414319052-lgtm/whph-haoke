@@ -7,6 +7,7 @@ import 'package:whph/core/application/features/habits/commands/save_habit_comman
 import 'package:whph/core/application/features/habits/queries/get_habit_query.dart';
 import 'package:whph/core/application/features/habits/queries/get_list_habit_records_query.dart';
 import 'package:whph/core/application/features/habits/queries/get_list_habit_tags_query.dart';
+import 'package:whph/core/application/features/habits/services/habit_extra_reminders_store.dart';
 import 'package:whph/core/application/features/settings/queries/get_setting_query.dart';
 import 'package:whph/core/domain/features/settings/setting.dart';
 import 'package:whph/core/domain/shared/utils/logger.dart';
@@ -37,10 +38,12 @@ class HabitDetailsController extends ChangeNotifier {
   late final HabitRecordOperations _recordOperations;
   late final HabitDialogHelper _dialogHelper;
   late final ISoundManagerService _soundManagerService;
+  late final HabitExtraRemindersStore _extraRemindersStore;
 
   GetHabitQueryResponse? _habit;
   GetListHabitRecordsQueryResponse? _habitRecords;
   GetListHabitTagsQueryResponse? _habitTags;
+  List<TimeOfDay> _extraReminderTimes = const [];
   Timer? _debounce;
   bool _isNameFieldActive = false;
   bool _isDescriptionFieldActive = false;
@@ -86,6 +89,7 @@ class HabitDetailsController extends ChangeNotifier {
     );
     _soundManagerService = resolvedSoundManager;
     _dialogHelper = HabitDialogHelper(translationService: _translationService);
+    _extraRemindersStore = HabitExtraRemindersStore(_mediator);
   }
 
   GetHabitQueryResponse? get habit => _habit;
@@ -197,6 +201,8 @@ class HabitDetailsController extends ChangeNotifier {
         _updateHabitFields(result);
       }
       _ensureValidReminderSettings();
+      _extraReminderTimes = await _extraRemindersStore.getExtraTimes(habitId);
+      if (_isDisposed) return;
       _processFieldVisibility();
       notifyListeners();
     }
@@ -609,12 +615,17 @@ class HabitDetailsController extends ChangeNotifier {
     return todayRecord?.status ?? HabitRecordStatus.skipped;
   }
 
-  String getReminderSummaryText() => _dialogHelper.getReminderSummaryText(_habit);
+  String getReminderSummaryText() =>
+      _dialogHelper.getReminderSummaryText(_habit, extraReminderTimes: _extraReminderTimes);
 
   Future<void> openReminderDialog(BuildContext context, String habitId) async {
     if (_habit == null) return;
 
-    final result = await _dialogHelper.openReminderDialog(context, _habit!);
+    final result = await _dialogHelper.openReminderDialog(
+      context,
+      _habit!,
+      extraReminderTimes: _extraReminderTimes,
+    );
     if (result != null && context.mounted) {
       _habit!.hasReminder = result.hasReminder;
 
@@ -623,10 +634,18 @@ class HabitDetailsController extends ChangeNotifier {
           _habit!.setReminderTimeOfDay(result.reminderTime!);
         }
         _habit!.setReminderDaysFromList(result.reminderDays);
+        _extraReminderTimes = result.extraReminderTimes;
       } else {
         _habit!.reminderTime = null;
+        _extraReminderTimes = const [];
       }
 
+      await _extraRemindersStore.setExtraTimes(
+        habitId,
+        _extraReminderTimes,
+        primaryTime: _habit!.getReminderTimeOfDay(),
+      );
+      if (!context.mounted) return;
       await saveHabitImmediately(habitId, context);
       notifyListeners();
     }

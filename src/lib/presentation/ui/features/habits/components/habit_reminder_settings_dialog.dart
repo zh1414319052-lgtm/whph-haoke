@@ -5,16 +5,19 @@ import 'package:whph/presentation/ui/features/habits/constants/habit_translation
 import 'package:whph/presentation/ui/shared/constants/app_theme.dart';
 import 'package:acore/acore.dart' hide Container;
 import 'package:whph/presentation/ui/shared/components/styled_icon.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
 
 class HabitReminderSettingsResult {
   final bool hasReminder;
   final TimeOfDay? reminderTime;
   final List<int> reminderDays;
+  final List<TimeOfDay> extraReminderTimes;
 
   const HabitReminderSettingsResult({
     required this.hasReminder,
     this.reminderTime,
     required this.reminderDays,
+    this.extraReminderTimes = const [],
   });
 }
 
@@ -22,12 +25,14 @@ class HabitReminderSettingsDialog extends StatefulWidget {
   final bool hasReminder;
   final TimeOfDay? reminderTime;
   final List<int> reminderDays;
+  final List<TimeOfDay> extraReminderTimes;
   final ITranslationService translationService;
 
   const HabitReminderSettingsDialog({
     required this.hasReminder,
     this.reminderTime,
     required this.reminderDays,
+    this.extraReminderTimes = const [],
     required this.translationService,
     super.key,
   });
@@ -37,9 +42,12 @@ class HabitReminderSettingsDialog extends StatefulWidget {
 }
 
 class _HabitReminderSettingsDialogState extends State<HabitReminderSettingsDialog> {
+  static const int _maxExtraTimes = 7;
+
   late bool _hasReminder;
   TimeOfDay? _reminderTime;
   late List<int> _reminderDays;
+  late List<TimeOfDay> _extraReminderTimes;
 
   @override
   void initState() {
@@ -47,6 +55,37 @@ class _HabitReminderSettingsDialogState extends State<HabitReminderSettingsDialo
     _hasReminder = widget.hasReminder;
     _reminderTime = widget.reminderTime;
     _reminderDays = List.from(widget.reminderDays);
+    _extraReminderTimes = List.from(widget.extraReminderTimes);
+    _sortExtraTimes();
+  }
+
+  String _fmt(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  void _sortExtraTimes() {
+    _extraReminderTimes.sort((a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
+  }
+
+  Future<void> _addExtraTime(BuildContext context) async {
+    if (_extraReminderTimes.length >= _maxExtraTimes) return;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+    if (picked == null || !mounted) return;
+    final pickedKey = _fmt(picked);
+    if (_reminderTime != null && _fmt(_reminderTime!) == pickedKey) return;
+    if (_extraReminderTimes.any((t) => _fmt(t) == pickedKey)) return;
+    setState(() {
+      _extraReminderTimes.add(picked);
+      _sortExtraTimes();
+    });
+  }
+
+  void _removeExtraTime(TimeOfDay time) {
+    final targetKey = _fmt(time);
+    setState(() {
+      _extraReminderTimes.removeWhere((t) => _fmt(t) == targetKey);
+    });
   }
 
   void _toggleReminder(bool value) {
@@ -68,6 +107,10 @@ class _HabitReminderSettingsDialogState extends State<HabitReminderSettingsDialo
   void _onTimeChanged(TimeOfDay? time) {
     setState(() {
       _reminderTime = time;
+      if (time != null) {
+        final primaryKey = _fmt(time);
+        _extraReminderTimes.removeWhere((t) => _fmt(t) == primaryKey);
+      }
     });
   }
 
@@ -109,10 +152,13 @@ class _HabitReminderSettingsDialogState extends State<HabitReminderSettingsDialo
 
     String description = "";
 
-    // Add time if set
-    if (_reminderTime != null) {
-      description +=
-          '${_reminderTime!.hour.toString().padLeft(2, '0')}:${_reminderTime!.minute.toString().padLeft(2, '0')}';
+    // Add time(s) if set
+    final allTimes = <TimeOfDay>[
+      if (_reminderTime != null) _reminderTime!,
+      ..._extraReminderTimes,
+    ];
+    if (allTimes.isNotEmpty) {
+      description += allTimes.map(_fmt).join(', ');
     }
 
     // Add days information
@@ -138,6 +184,7 @@ class _HabitReminderSettingsDialogState extends State<HabitReminderSettingsDialo
       hasReminder: _hasReminder,
       reminderTime: _reminderTime,
       reminderDays: _reminderDays,
+      extraReminderTimes: _hasReminder ? List.unmodifiable(_extraReminderTimes) : const [],
     ));
   }
 
@@ -252,6 +299,73 @@ class _HabitReminderSettingsDialogState extends State<HabitReminderSettingsDialo
                         ),
                       ),
                     ),
+
+                    const SizedBox(height: AppTheme.sizeMedium),
+
+                    // Additional Daily Reminder Times
+                    Builder(builder: (context) {
+                      final isZh = AppLocaleResolver.isChineseLanguageCode(
+                        widget.translationService.getCurrentLanguage(context),
+                      );
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppTheme.sizeMedium),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface1,
+                          borderRadius: BorderRadius.circular(AppTheme.containerBorderRadius),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.alarm_add_outlined, size: 18, color: theme.colorScheme.primary),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    isZh ? '每日多时段额外提醒' : 'Additional Daily Reminder Times',
+                                    style: AppTheme.labelLarge,
+                                  ),
+                                ),
+                                if (_extraReminderTimes.length < _maxExtraTimes)
+                                  TextButton.icon(
+                                    onPressed: () => _addExtraTime(context),
+                                    icon: const Icon(Icons.add, size: 18),
+                                    label: Text(isZh ? '添加时间' : 'Add Time'),
+                                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                                  ),
+                              ],
+                            ),
+                            if (_extraReminderTimes.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  isZh
+                                      ? '可添加早/中/晚多个提醒时段（如喝水、服药、拉伸等）'
+                                      : 'Add multiple reminder times per day (e.g. hydration, medication).',
+                                  style: AppTheme.bodySmall,
+                                ),
+                              )
+                            else
+                              Padding(
+                                padding: const EdgeInsets.only(top: AppTheme.sizeSmall),
+                                child: Wrap(
+                                  spacing: AppTheme.sizeSmall,
+                                  runSpacing: AppTheme.sizeSmall,
+                                  children: _extraReminderTimes.map((t) {
+                                    return InputChip(
+                                      avatar: const Icon(Icons.notifications_none, size: 16),
+                                      label: Text(_fmt(t)),
+                                      onDeleted: () => _removeExtraTime(t),
+                                      visualDensity: VisualDensity.compact,
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    }),
 
                     const SizedBox(height: AppTheme.sizeXLarge),
 

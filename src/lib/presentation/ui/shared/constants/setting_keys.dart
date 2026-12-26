@@ -70,6 +70,21 @@ class SettingKeys {
   // Habit Settings
   static const String habitThreeStateEnabled = "HABIT_THREE_STATE_ENABLED";
   static const String habitReverseDayOrder = "HABIT_REVERSE_DAY_ORDER";
+  static const String habitExtraReminderTimes = "HABIT_EXTRA_REMINDER_TIMES";
+
+  // Today Page Smart Filter Settings
+  static const String todayHideNonReminderDayHabits = "TODAY_HIDE_NON_REMINDER_DAY_HABITS";
+
+  // Focus Timer Ambient White Noise Settings
+  static const String ambientSoundType = "AMBIENT_SOUND_TYPE";
+  static const String ambientSoundVolume = "AMBIENT_SOUND_VOLUME";
+  static const String ambientSoundSyncWithTimer = "AMBIENT_SOUND_SYNC_WITH_TIMER";
+
+  // Local Scheduled Auto-Backup Settings
+  static const String autoBackupEnabled = "AUTO_BACKUP_ENABLED";
+  static const String autoBackupIntervalDays = "AUTO_BACKUP_INTERVAL_DAYS";
+  static const String autoBackupRetentionCount = "AUTO_BACKUP_RETENTION_COUNT";
+  static const String autoBackupLastRunTimestamp = "AUTO_BACKUP_LAST_RUN_TIMESTAMP";
 
   // Changelog Settings
   static const String lastShownChangelogVersion = 'LAST_SHOWN_CHANGELOG_VERSION';

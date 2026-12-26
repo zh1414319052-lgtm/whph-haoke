@@ -101,7 +101,15 @@ class WidgetDataAggregator {
     }
 
     final tasks = await _getTasksData(startOfDay, endOfDay, selectedTagIds, showNoTagsFilter, taskSortConfig);
-    final habits = await _getHabitsData(startOfDay, endOfDay, selectedTagIds, showNoTagsFilter, habitSortConfig);
+    final habitReminderTimes = <String, String>{};
+    final habits = await _getHabitsData(
+      startOfDay,
+      endOfDay,
+      selectedTagIds,
+      showNoTagsFilter,
+      habitSortConfig,
+      reminderTimesOut: habitReminderTimes,
+    );
 
     // Get translations
     final tasksTitle = _translationService.translateWithFallback(TaskTranslationKeys.tasksPageTitle, 'Tasks');
@@ -113,7 +121,7 @@ class WidgetDataAggregator {
     developer.log('Widget translations: tasksTitle=$tasksTitle, habitsTitle=$habitsTitle, todayLabel=$todayLabel',
         name: 'WidgetDataAggregator');
 
-    return WidgetData(
+    final data = WidgetData(
       tasks: tasks,
       habits: habits,
       lastUpdated: DateTime.now(),
@@ -123,6 +131,8 @@ class WidgetDataAggregator {
       noPendingHabits: noPendingHabits,
       todayLabel: todayLabel,
     );
+    attachWidgetHabitReminderTimes(data, habitReminderTimes);
+    return data;
   }
 
   Future<List<WidgetTaskData>> _getTasksData(
@@ -166,8 +176,9 @@ class WidgetDataAggregator {
     DateTime endOfDay,
     List<String>? selectedTagIds,
     bool showNoTagsFilter,
-    SortConfig<HabitSortFields> sortConfig,
-  ) async {
+    SortConfig<HabitSortFields> sortConfig, {
+    Map<String, String>? reminderTimesOut,
+  }) async {
     final habitsResult = await _mediator.send<GetListHabitsQuery, GetListHabitsQueryResponse>(
       GetListHabitsQuery(
         pageIndex: 0,
@@ -230,6 +241,10 @@ class WidgetDataAggregator {
 
       if (shouldHideCompletedHabit) {
         continue;
+      }
+
+      if (habit.hasReminder && habit.reminderTime != null && habit.reminderTime!.trim().isNotEmpty) {
+        reminderTimesOut?[habit.id] = habit.reminderTime!.trim();
       }
 
       habits.add(WidgetHabitData(

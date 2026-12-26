@@ -4,6 +4,7 @@ import 'package:mediatr/mediatr.dart';
 import 'package:whph/core/application/features/habits/queries/get_habit_query.dart';
 import 'package:whph/core/application/features/habits/queries/get_list_habit_records_query.dart';
 import 'package:whph/core/application/features/habits/queries/get_list_habits_query.dart';
+import 'package:whph/core/application/features/habits/services/habit_extra_reminders_store.dart';
 import 'package:whph/core/application/features/tasks/queries/get_list_tasks_query.dart';
 import 'package:whph/core/application/features/tasks/queries/get_task_query.dart';
 import 'package:whph/core/application/features/tasks/services/abstraction/i_reminder_calculation_service.dart';
@@ -190,6 +191,7 @@ class ReminderService {
     if (habitId == null) return;
 
     await cancelHabitReminders(habitId);
+    await HabitExtraRemindersStore(_mediator).removeHabit(habitId);
   }
 
   void _handleHabitRecordAdded() async {
@@ -360,20 +362,39 @@ class ReminderService {
             bodyArgs: {'name': habit.name},
           );
 
+          final payload = _notificationPayloadHandler.createNavigationPayload(
+            route: HabitsPage.route,
+            arguments: {
+              'habitId': habit.id,
+              'habitType': habit.type.name,
+            },
+          );
+
           await scheduleRecurringReminder(
             id: 'habit_${habit.id}',
             title: notificationStrings.title,
             body: notificationStrings.body,
             time: timeOfDay,
             days: reminderDaysList,
-            payload: _notificationPayloadHandler.createNavigationPayload(
-              route: HabitsPage.route,
-              arguments: {
-                'habitId': habit.id,
-                'habitType': habit.type.name,
-              },
-            ),
+            payload: payload,
           );
+
+          // Schedule any additional daily reminder slots stored for this habit
+          final extraTimes = await HabitExtraRemindersStore(_mediator).getExtraTimes(habit.id);
+          final primaryKey = HabitExtraRemindersStore.formatTimeOfDay(timeOfDay);
+          int extraIdx = 0;
+          for (final extraTime in extraTimes) {
+            if (HabitExtraRemindersStore.formatTimeOfDay(extraTime) == primaryKey) continue;
+            await scheduleRecurringReminder(
+              id: 'habit_${habit.id}_extra_$extraIdx',
+              title: notificationStrings.title,
+              body: notificationStrings.body,
+              time: extraTime,
+              days: reminderDaysList,
+              payload: payload,
+            );
+            extraIdx++;
+          }
         } catch (error, stackTrace) {
           Logger.error(
             'ReminderService: Failed to schedule habit reminder: ${habit.id}',

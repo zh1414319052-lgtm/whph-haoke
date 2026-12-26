@@ -47,6 +47,7 @@ class HabitsList extends StatefulWidget implements IPaginatedWidget {
   final bool useSliver;
   final bool isThreeStateEnabled;
   final bool isReverseDayOrder;
+  final bool hideNonReminderDayHabits;
 
   final void Function(HabitListItem habit) onClickHabit;
   final void Function(int count)? onList;
@@ -73,6 +74,7 @@ class HabitsList extends StatefulWidget implements IPaginatedWidget {
     this.useSliver = false,
     this.isThreeStateEnabled = false,
     this.isReverseDayOrder = false,
+    this.hideNonReminderDayHabits = false,
     required this.onClickHabit,
     this.onList,
     this.onHabitCompleted,
@@ -229,6 +231,7 @@ class HabitsListState extends State<HabitsList> with PaginationMixin<HabitsList>
         search: widget.search,
         sortConfig: widget.sortConfig,
         excludeCompletedForDate: widget.excludeCompletedForDate,
+        hideNonReminderDayHabits: widget.hideNonReminderDayHabits,
       );
 
   bool _isFilterChanged({required FilterContext oldFilters, required FilterContext newFilters}) {
@@ -240,6 +243,7 @@ class HabitsListState extends State<HabitsList> with PaginationMixin<HabitsList>
       'filterByArchived': oldFilters.filterByArchived,
       'search': oldFilters.search,
       'sortConfig': oldFilters.sortConfig,
+      'hideNonReminderDayHabits': oldFilters.hideNonReminderDayHabits,
     };
 
     final newMap = {
@@ -250,6 +254,7 @@ class HabitsListState extends State<HabitsList> with PaginationMixin<HabitsList>
       'filterByArchived': newFilters.filterByArchived,
       'search': newFilters.search,
       'sortConfig': newFilters.sortConfig,
+      'hideNonReminderDayHabits': newFilters.hideNonReminderDayHabits,
     };
 
     return CollectionUtils.hasAnyMapValueChanged(oldMap, newMap);
@@ -306,6 +311,7 @@ class HabitsListState extends State<HabitsList> with PaginationMixin<HabitsList>
           sortByCustomSort: _currentFilters.sortConfig?.useCustomOrder ?? false,
           customTagSortOrder: _currentFilters.sortConfig?.customTagSortOrder,
           excludeCompletedForDate: _currentFilters.excludeCompletedForDate,
+          hideNonReminderDayHabits: _currentFilters.hideNonReminderDayHabits,
         );
 
         return await _mediator.send<GetListHabitsQuery, GetListHabitsQueryResponse>(query);
@@ -1079,6 +1085,7 @@ class FilterContext {
   final String? search;
   final SortConfig<HabitSortFields>? sortConfig;
   final DateTime? excludeCompletedForDate;
+  final bool hideNonReminderDayHabits;
 
   FilterContext({
     required this.style,
@@ -1089,5 +1096,6 @@ class FilterContext {
     this.search,
     this.sortConfig,
     this.excludeCompletedForDate,
+    this.hideNonReminderDayHabits = false,
   });
 }

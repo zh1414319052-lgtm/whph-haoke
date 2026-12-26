@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:whph/core/application/features/settings/services/auto_backup_service.dart';
 import 'package:whph/core/domain/shared/constants/app_info.dart';
 import 'package:whph/presentation/ui/app/services/app_initialization_service.dart';
 import 'package:whph/presentation/ui/app/services/app_lifecycle_service.dart';
@@ -123,6 +126,12 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     }
     await _initializationService.initializeApp(widget.navigatorKey);
     await _syncCurrentLocaleForNotifications();
+    // Run local scheduled auto-backup lazily in the background without blocking startup
+    unawaited(Future<void>.delayed(const Duration(seconds: 4), () async {
+      try {
+        await AutoBackupService().runIfDue();
+      } catch (_) {}
+    }));
   }
 
   /// Sync the active locale to background translation cache without freezing system locale detection

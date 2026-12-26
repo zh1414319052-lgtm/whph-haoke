@@ -40,9 +40,22 @@
       android:fontFamily="sans-serif-medium"
     />
     <ImageView
+      android:id="@+id/habits_widget_add_button"
+      android:layout_width="24dp"
+      android:layout_height="24dp"
+      android:layout_marginStart="4dp"
+      android:src="@drawable/ic_widget_header_add"
+      android:clickable="true"
+      android:background="@drawable/widget_refresh_background"
+      android:padding="4dp"
+      android:contentDescription="@string/widget_add_habit_desc"
+      android:scaleType="centerInside"
+    />
+    <ImageView
       android:id="@+id/habits_widget_refresh_button"
       android:layout_width="24dp"
       android:layout_height="24dp"
+      android:layout_marginStart="2dp"
       android:src="@drawable/ic_widget_refresh"
       android:clickable="true"
       android:background="@drawable/widget_refresh_background"

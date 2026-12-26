@@ -31,7 +31,10 @@ import 'package:whph/core/domain/shared/utils/logger.dart';
 import 'package:whph/core/domain/shared/constants/task_error_ids.dart';
 import 'package:whph/presentation/ui/features/tasks/utils/task_group_creation_handler.dart';
 import 'package:whph/presentation/ui/features/tasks/components/task_calendar_view.dart';
+import 'package:whph/presentation/ui/features/tasks/components/task_batch_and_quick_actions.dart';
 import 'package:whph/presentation/ui/features/tasks/services/task_calendar_service.dart';
+import 'package:whph/presentation/ui/shared/utils/app_locale_resolver.dart';
+import 'package:whph/core/application/features/tasks/models/task_list_item.dart';
 
 class TasksPage extends StatefulWidget {
   static const String route = '/tasks';
@@ -50,9 +53,15 @@ class _TasksPageState extends State<TasksPage> with AutomaticKeepAliveClientMixi
   // Tour keys
   final GlobalKey _addTaskButtonKey = GlobalKey();
   final GlobalKey _taskFiltersKey = GlobalKey();
-  final GlobalKey _taskListKey = GlobalKey();
+  final GlobalKey<TaskListState> _taskListKey = GlobalKey<TaskListState>();
   final GlobalKey _floatingAddButtonKey = GlobalKey();
   final GlobalKey _mainContentKey = GlobalKey();
+
+  // Multi-select batch mode state
+  bool _isSelectionMode = false;
+  bool _isBatchBusy = false;
+  final Set<String> _selectedTaskIds = <String>{};
+  late final TaskBatchService _batchService = TaskBatchService();
 
   final Completer<void> _pageReadyCompleter = Completer<void>();
   int _loadedComponents = 0;
@@ -383,11 +392,114 @@ class _TasksPageState extends State<TasksPage> with AutomaticKeepAliveClientMixi
     }
   }
 
+  void _enterSelectionMode([TaskListItem? initialTask]) {
+    setState(() {
+      _isSelectionMode = true;
+      if (initialTask != null) {
+        _selectedTaskIds.add(initialTask.id);
+      }
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _isSelectionMode = false;
+      _selectedTaskIds.clear();
+    });
+  }
+
+  void _toggleTaskSelection(TaskListItem task) {
+    setState(() {
+      if (_selectedTaskIds.contains(task.id)) {
+        _selectedTaskIds.remove(task.id);
+      } else {
+        _selectedTaskIds.add(task.id);
+      }
+    });
+  }
+
+  void _toggleSelectAll() {
+    final loaded = _taskListKey.currentState?.loadedTasks ?? const <TaskListItem>[];
+    final loadedIds = loaded.map((t) => t.id).toSet();
+    setState(() {
+      if (loadedIds.isNotEmpty && _selectedTaskIds.length >= loadedIds.length) {
+        _selectedTaskIds.clear();
+      } else {
+        _selectedTaskIds
+          ..clear()
+          ..addAll(loadedIds);
+      }
+    });
+  }
+
+  Future<void> _runBatchOperation(
+    Future<int> Function(List<String> ids) action,
+    String Function(int count, bool isZh) messageBuilder,
+  ) async {
+    if (_selectedTaskIds.isEmpty || _isBatchBusy) return;
+    final ids = _selectedTaskIds.toList();
+    final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+    setState(() => _isBatchBusy = true);
+    try {
+      final affected = await action(ids);
+      if (!mounted) return;
+      _exitSelectionMode();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(messageBuilder(affected, isZh))),
+      );
+    } finally {
+      if (mounted) setState(() => _isBatchBusy = false);
+    }
+  }
+
+  Future<void> _handleBatchDelete() async {
+    if (_selectedTaskIds.isEmpty) return;
+    final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+    final count = _selectedTaskIds.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isZh ? '批量删除任务' : 'Delete Selected Tasks'),
+        content: Text(
+          isZh ? '确定要删除选中的 $count 项任务吗？此操作无法撤销。' : 'Delete $count selected tasks? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(isZh ? '取消' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            child: Text(isZh ? '删除' : 'Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _runBatchOperation(
+      _batchService.deleteTasks,
+      (n, zh) => zh ? '已删除 $n 项任务' : 'Deleted $n tasks',
+    );
+  }
+
+  Future<void> _handleBatchAddTag() async {
+    if (_selectedTaskIds.isEmpty) return;
+    final tagId = await BatchTagPickerDialog.show(context);
+    if (tagId == null || !mounted) return;
+    await _runBatchOperation(
+      (ids) => _batchService.addTagToTasks(ids, tagId),
+      (n, zh) => zh ? '已为 $n 项任务添加标签' : 'Added tag to $n tasks',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
 
     const String tasksListOptionsSettingsKeySuffix = "TASKS_PAGE";
+    final isZh = AppLocaleResolver.isChineseLanguageCode(_translationService.getCurrentLanguage(context));
+    final loadedCount = _taskListKey.currentState?.loadedTasks.length ?? 0;
 
     return ResponsiveScaffoldLayout(
       title: _translationService.translate(TaskTranslationKeys.tasksPageTitle),
@@ -395,6 +507,15 @@ class _TasksPageState extends State<TasksPage> with AutomaticKeepAliveClientMixi
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (_viewMode == TaskViewMode.list)
+              IconButton(
+                icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist_rtl),
+                tooltip: _isSelectionMode
+                    ? (isZh ? '退出批量选择' : 'Exit Multi-Select')
+                    : (isZh ? '批量操作' : 'Batch Select'),
+                color: _isSelectionMode ? _themeService.primaryColor : null,
+                onPressed: _isSelectionMode ? _exitSelectionMode : () => _enterSelectionMode(),
+              ),
             TaskAddButton(
               key: _addTaskButtonKey,
               onTaskCreated: (taskId, taskData) {
@@ -415,8 +536,10 @@ class _TasksPageState extends State<TasksPage> with AutomaticKeepAliveClientMixi
           ],
         ),
       ],
-      // Add floating action button for mobile devices
-      floatingActionButton: TaskAddFloatingButton(
+      // Add floating action button for mobile devices (hidden during batch action bar)
+      floatingActionButton: _isSelectionMode
+          ? null
+          : TaskAddFloatingButton(
         key: _floatingAddButtonKey,
         initialTagIds: _showNoTagsFilter ? [] : _selectedTagIds,
         initialTitle: _searchQuery,
@@ -497,7 +620,39 @@ class _TasksPageState extends State<TasksPage> with AutomaticKeepAliveClientMixi
                         paginationMode: PaginationMode.infinityScroll,
                         viewMode: _viewMode,
                         onAddToGroup: _onAddToGroup,
+                        isSelectionMode: _isSelectionMode,
+                        selectedTaskIds: _selectedTaskIds,
+                        onToggleTaskSelection: _toggleTaskSelection,
+                        onTaskLongPress: (task) => _enterSelectionMode(task),
                       ),
+              ),
+            if (_isSelectionMode)
+              TaskBatchActionBar(
+                selectedCount: _selectedTaskIds.length,
+                allSelected: loadedCount > 0 && _selectedTaskIds.length >= loadedCount,
+                isBusy: _isBatchBusy,
+                onToggleSelectAll: _toggleSelectAll,
+                onExitSelection: _exitSelectionMode,
+                onCompleteSelected: () => _runBatchOperation(
+                  _batchService.completeTasks,
+                  (n, zh) => zh ? '已完成 $n 项任务' : 'Completed $n tasks',
+                ),
+                onMoveToToday: () {
+                  final now = DateTime.now();
+                  _runBatchOperation(
+                    (ids) => _batchService.rescheduleTasks(ids, DateTime(now.year, now.month, now.day)),
+                    (n, zh) => zh ? '已将 $n 项任务改期到今天' : 'Moved $n tasks to Today',
+                  );
+                },
+                onMoveToTomorrow: () {
+                  final tomorrow = DateTime.now().add(const Duration(days: 1));
+                  _runBatchOperation(
+                    (ids) => _batchService.rescheduleTasks(ids, DateTime(tomorrow.year, tomorrow.month, tomorrow.day)),
+                    (n, zh) => zh ? '已将 $n 项任务改期到明天' : 'Moved $n tasks to Tomorrow',
+                  );
+                },
+                onAddTag: _handleBatchAddTag,
+                onDeleteSelected: _handleBatchDelete,
               ),
           ],
         ),

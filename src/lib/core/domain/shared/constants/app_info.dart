@@ -12,8 +12,8 @@ class AppInfo {
   static const String name = "Work Hard Play Hard";
   static const String shortName = "WHPH";
   static const String zhName = "努力工作尽情玩效率管家";
-  static const String version = "0.24.4-haoke.1";
-  static const String buildNumber = "90";
+  static const String version = "0.24.4-haoke.2";
+  static const String buildNumber = "91";
   static const String upstreamVersion = "0.24.4";
   static const String upstreamBuildNumber = "89";
   static const String websiteUrl = "https://whph.ahmetcetinkaya.me/";
