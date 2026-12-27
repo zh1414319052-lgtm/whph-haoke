@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:whph/core/application/features/settings/services/auto_backup_service.dart';
 import 'package:whph/core/domain/shared/constants/app_info.dart';
@@ -186,19 +187,35 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     return StreamBuilder<void>(
       stream: _themeService.themeChanges,
       builder: (context, snapshot) {
-        return RepaintBoundary(
-          key: App.repaintBoundaryKey,
-          child: MaterialApp(
-            navigatorKey: widget.navigatorKey,
-            localizationsDelegates: context.localizationDelegates,
-            supportedLocales: context.supportedLocales,
-            locale: context.locale,
-            title: AppInfo.displayNameForLanguage(context.locale.languageCode),
-            theme: _themeService.themeData,
-            debugShowCheckedModeBanner: false,
-            onGenerateRoute: AppRoutes.onGenerateRoute,
-            initialRoute: widget.initialRoute ?? AppRoutes.defaultRouteName,
-            onGenerateInitialRoutes: AppRoutes.buildInitialRoutes,
+        final activeTheme = _themeService.themeData;
+        final isDark = activeTheme.brightness == Brightness.dark;
+        final overlayStyle = SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: isDark ? const Color(0xFF211D19) : const Color(0xFFFFFDF8),
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarContrastEnforced: false,
+        );
+        SystemChrome.setSystemUIOverlayStyle(overlayStyle);
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: RepaintBoundary(
+            key: App.repaintBoundaryKey,
+            child: MaterialApp(
+              navigatorKey: widget.navigatorKey,
+              localizationsDelegates: context.localizationDelegates,
+              supportedLocales: context.supportedLocales,
+              locale: context.locale,
+              title: AppInfo.displayNameForLanguage(context.locale.languageCode),
+              theme: activeTheme,
+              debugShowCheckedModeBanner: false,
+              onGenerateRoute: AppRoutes.onGenerateRoute,
+              initialRoute: widget.initialRoute ?? AppRoutes.defaultRouteName,
+              onGenerateInitialRoutes: AppRoutes.buildInitialRoutes,
+            ),
           ),
         );
       },

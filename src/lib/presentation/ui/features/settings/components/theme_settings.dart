@@ -512,7 +512,6 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                         style: AppTheme.bodySmall,
                       ),
                       value: _dynamicAccentColor,
-                      activeColor: theme.colorScheme.primary,
                       secondary: StyledIcon(Icons.wallpaper, isActive: _dynamicAccentColor),
                       onChanged: (value) async {
                         setState(() {
@@ -540,7 +539,6 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                         style: AppTheme.bodySmall,
                       ),
                       value: _customAccentColor,
-                      activeColor: theme.colorScheme.primary,
                       secondary: StyledIcon(Icons.palette, isActive: _customAccentColor),
                       onChanged: (value) async {
                         setState(() {

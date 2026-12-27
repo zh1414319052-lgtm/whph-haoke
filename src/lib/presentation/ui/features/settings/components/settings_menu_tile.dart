@@ -49,6 +49,7 @@ class SettingsMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -60,17 +61,22 @@ class SettingsMenuTile extends StatelessWidget {
             ),
         title: Text(
           title,
-          style: AppTheme.bodyMedium,
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface) ?? AppTheme.bodyMedium,
         ),
         subtitle: subtitle != null
             ? Text(
                 subtitle!,
-                style: AppTheme.bodySmall.copyWith(
-                  color: AppTheme.secondaryTextColor,
+                style: (theme.textTheme.bodySmall ?? AppTheme.bodySmall).copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               )
             : null,
-        trailing: trailing ?? const Icon(Icons.chevron_right, size: 24.0),
+        trailing: trailing ??
+            Icon(
+              Icons.chevron_right,
+              size: 24.0,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppTheme.sizeLarge,

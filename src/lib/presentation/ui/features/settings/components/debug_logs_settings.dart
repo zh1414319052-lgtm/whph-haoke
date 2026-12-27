@@ -136,7 +136,6 @@ class _DebugLogsSettingsState extends State<DebugLogsSettings> {
                     : Switch(
                         value: _isEnabled,
                         onChanged: _toggleDebugLogs,
-                        activeColor: theme.colorScheme.primary,
                       ),
                 onTap: () => _isLoading || _isUpdating ? null : _toggleDebugLogs(!_isEnabled),
               ),

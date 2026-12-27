@@ -14,14 +14,14 @@
   "upstreamRepo": "https://github.com/ahmet-cetinkaya/whph",
   "upstreamVersion": "0.24.4",
   "upstreamCommit": "bd26374fc6fa443a8e3feca0d1c691e27a12ca22",
-  "haokeVersion": "0.24.4-haoke.3",
-  "versionCode": 92,
+  "haokeVersion": "0.24.4-haoke.4",
+  "versionCode": 93,
   "license": "GPL-3.0-or-later",
   "isOpenSource": true,
   "isGpl": true,
   "sourceRepository": "https://github.com/zh1414319052-lgtm/whph-haoke",
   "sourceBranch": "haoke-opt",
-  "sourceTag": "v0.24.4-haoke.3",
+  "sourceTag": "v0.24.4-haoke.4",
   "uiDesignStyle": "Style C · 温暖手账纸感 (Editorial Warm Paper)",
   "signing": {
     "platform": "android",
@@ -34,9 +34,9 @@
     ]
   },
   "artifact": {
-    "filename": "努力工作尽情玩效率管家_v0.24.4-haoke.3_Android_正式版.apk",
-    "sizeBytes": 100949958,
-    "sha256": "9a01fb9c27a5e174ba961ba419d10c2dbe98e67c27586db8942ca6d389f5da0b",
+    "filename": "努力工作尽情玩效率管家_v0.24.4-haoke.4_Android_正式版.apk",
+    "sizeBytes": 100966342,
+    "sha256": "4d88b051597c2eb06a03861ad8ac2908c2078550ff3d87b2b45d91d8cabffca1",
     "minSdk": 24,
     "targetSdk": 36,
     "abis": [
@@ -55,7 +55,16 @@
     "websiteBound": false,
     "notificationPublished": false
   },
+  "deviceVerified": {
+    "model": "OnePlus PKG110",
+    "androidVersion": "17 (API 37)",
+    "logicalWidthDp": 360,
+    "densityDpi": 480,
+    "resolution": "1080x2376",
+    "inPlaceUpgradeTested": "0.24.4-haoke.3 -> 0.24.4-haoke.4",
+    "verifiedAt": "2026-12-27T14:45:00+08:00"
+  },
   "publicationDeferredByUser": true,
-  "userInstruction": "设计界面ui -> c (温暖手账纸感全量 UI/图标还原 + 正式版阶段 A 收尾待上传网盘)",
-  "updatedAt": "2026-12-26T11:25:00+08:00"
+  "userInstruction": "安装到真机测试 (实机验收、修复 4 项真机视觉问题并升级至 v0.24.4-haoke.4 正式版复测通过)",
+  "updatedAt": "2026-12-27T14:46:00+08:00"
 }

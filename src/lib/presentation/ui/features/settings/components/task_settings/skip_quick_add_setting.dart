@@ -115,8 +115,6 @@ class _SkipQuickAddSettingState extends State<SkipQuickAddSetting> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final theme = Theme.of(context);
-
     return SettingsMenuTile(
       icon: Icons.flash_on,
       title: _translationService.translate(SettingsTranslationKeys.taskSkipQuickAddTitle),
@@ -125,7 +123,6 @@ class _SkipQuickAddSettingState extends State<SkipQuickAddSetting> {
       trailing: Switch(
         value: _isEnabled ?? TaskConstants.defaultSkipQuickAdd,
         onChanged: _isSaving ? null : _onChanged,
-        activeColor: theme.colorScheme.primary,
       ),
       onTap: _isSaving ? () {} : () => _onChanged(!(_isEnabled ?? TaskConstants.defaultSkipQuickAdd)),
     );

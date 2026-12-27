@@ -95,7 +95,7 @@ class OverlayNotificationHelper {
     showNotification(
       context: context,
       message: message,
-      backgroundColor: Colors.green,
+      backgroundColor: AppTheme.successColor,
       icon: Icons.check_circle_outline,
       duration: duration,
       onTap: onTap,

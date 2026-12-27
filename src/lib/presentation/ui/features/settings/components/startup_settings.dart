@@ -108,8 +108,6 @@ class _StartupSettingsState extends State<StartupSettings> {
     return StreamBuilder<void>(
       stream: _themeService.themeChanges,
       builder: (context, snapshot) {
-        final theme = Theme.of(context);
-
         return SettingsMenuTile(
           icon: Icons.launch,
           title: _translationService.translate(SettingsTranslationKeys.startupTitle),
@@ -126,7 +124,6 @@ class _StartupSettingsState extends State<StartupSettings> {
                   : Switch(
                       value: _isEnabled,
                       onChanged: _toggleStartupSetting,
-                      activeColor: theme.colorScheme.primary,
                     ),
           onTap: () => _toggleStartupSetting(!_isEnabled),
           isActive: true,

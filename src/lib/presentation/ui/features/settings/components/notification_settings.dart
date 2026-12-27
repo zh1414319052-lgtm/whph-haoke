@@ -96,8 +96,6 @@ class _NotificationSettingsState extends State<NotificationSettings> {
     return StreamBuilder<void>(
       stream: _themeService.themeChanges,
       builder: (context, snapshot) {
-        final theme = Theme.of(context);
-
         return SettingsMenuTile(
           icon: Icons.notifications,
           title: _translationService.translate(SettingsTranslationKeys.notificationsTitle),
@@ -110,7 +108,6 @@ class _NotificationSettingsState extends State<NotificationSettings> {
               : Switch(
                   value: _isEnabled,
                   onChanged: _toggleNotifications,
-                  activeColor: theme.colorScheme.primary,
                 ),
           onTap: () => _isLoading || _isUpdating ? null : _toggleNotifications(!_isEnabled),
           isActive: true,
